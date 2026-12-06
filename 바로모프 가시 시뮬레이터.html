@@ -1,0 +1,470 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>바로모프 가시 시뮬레이터</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 왼쪽 패턴 갤러리 + 조절, 오른쪽 3D 무대. 좁은 화면에서는 무대 위, 패널 아래. */
+:root{
+  --bg:#f3f2f0; --panel:#fbfaf8; --fg:#1d1b19; --muted:#6f6a64; --line:#dfdbd6;
+  --accent:#ec6c10; --stage:#e7e4e0; --chip:#eeebe7; --card:#ffffff;
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#131211; --panel:#1a1918; --fg:#ecebe8; --muted:#9b958e; --line:#2f2c29;
+  --accent:#ff8833; --stage:#0e0d0c; --chip:#252321; --card:#22201e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#131211; --panel:#1a1918; --fg:#ecebe8; --muted:#9b958e; --line:#2f2c29;
+  --accent:#ff8833; --stage:#0e0d0c; --chip:#252321; --card:#22201e; color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:13px}
+.app{display:grid;grid-template-columns:360px minmax(0,1fr);height:100%}
+.panel{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;
+  padding-block:18px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:16px}
+.panel h1{font-size:17px;font-weight:600;margin:0 0 4px;text-wrap:balance}
+.lede{color:var(--muted);margin:0 0 14px;line-height:1.55}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 6px 7px;cursor:pointer;
+  display:flex;flex-direction:column;gap:4px;text-align:left;min-width:0}
+.card canvas{width:100%;aspect-ratio:1;display:block;border-radius:4px;background:var(--chip)}
+.card b{font-weight:600;font-size:12px}
+.card span{color:var(--muted);font-size:10.5px;line-height:1.3}
+.card:hover,.card:focus-visible{border-color:var(--accent);outline:none}
+.card.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;
+  margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+.expect{background:var(--chip);border-radius:6px;padding:8px 10px;line-height:1.5;margin-bottom:10px}
+.expect b{color:var(--accent);font-weight:600}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;margin-bottom:9px}
+.row[hidden]{display:none}
+.row output{font-family:var(--mono);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:0}
+.row select,.row input[type=file]{grid-column:1/-1;font:inherit;color:var(--fg)}
+.row select{background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:5px 6px}
+.row .hint{grid-column:1/-1;color:var(--muted);font-size:11px;line-height:1.45}
+.row.chk{grid-template-columns:auto 1fr}
+.row.chk input{accent-color:var(--accent);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.btns button{font:inherit;border:1px solid var(--line);background:var(--chip);color:var(--fg);border-radius:6px;padding:6px 12px;cursor:pointer}
+.btns button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btns button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.stage{position:relative;background:var(--stage);min-width:0;overflow:hidden}
+#view{position:absolute;inset:0}
+#view canvas{display:block}
+.inset{position:absolute;left:14px;bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;
+  display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.inset span{font-size:11px;color:var(--muted)}
+.hud{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:14px;background:var(--panel);border:1px solid var(--line);
+  border-radius:8px;padding:10px 12px;display:grid;grid-template-columns:auto auto;gap:4px 14px;font-size:12px;max-width:calc(100% - 28px)}
+.hud b{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+.hud .ok{color:var(--accent)}
+.prog{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;background:var(--panel);border:1px solid var(--line);
+  border-radius:999px;padding:6px 14px;display:flex;gap:10px;align-items:center;width:min(380px,calc(100% - 270px))}
+.prog input{flex:1;accent-color:var(--accent);min-width:0}
+.prog output{font-family:var(--mono);font-size:11.5px;color:var(--muted);width:3.2em;text-align:right}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr;grid-template-rows:60vh auto;height:auto}
+  .stage{height:60vh}
+  .panel{border-right:0;border-top:1px solid var(--line);overflow:visible;padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .prog{width:calc(100% - 28px);bottom:10px}
+  .inset{bottom:62px;left:10px}
+  .hud{top:10px;right:10px}
+}
+</style>
+
+<div class="app">
+  <aside class="panel" aria-label="조절 패널">
+    <h1>바로모프 가시 시뮬레이터</h1>
+    <p class="lede">패턴을 고르면 평평한 판이 천천히 부풀어 그 패턴이 정하는 형태가 됩니다. 패턴은 Siéfert 외(Soft Matter 2020)의 접착선 설계를 따랐어요.</p>
+    <div class="gallery" id="gallery"></div>
+    <h3>선택한 패턴</h3>
+    <div class="expect" id="expect"></div>
+    <div class="btns">
+      <button class="primary" id="bIn">부풀리기</button>
+      <button id="bOut">빼기</button>
+      <button id="bRe">처음부터</button>
+    </div>
+    <div id="pparams"></div>
+    <h3>공통</h3>
+    <div id="common"></div>
+    <h3>가시</h3>
+    <div id="needleCtl"></div>
+  </aside>
+  <main class="stage">
+    <div id="view"></div>
+    <div class="hud" aria-live="polite">
+      <span>선 가시</span><b id="hStand">0 / 0</b>
+      <span>가시 자리 최대 변화</span><b id="hMax">0%</b>
+      <span>가시가 다 서려면</span><b id="hReq">0%</b>
+    </div>
+    <div class="inset"><span>검은 선 = 접착선(공기 없음) · 밝은 띠 = 공기관 · 주황 = 가시</span><canvas id="plan"></canvas></div>
+    <div class="prog"><label for="prog">공기</label><input type="range" id="prog" min="0" max="1" step="0.001" value="0"><output id="progOut">0%</output></div>
+  </main>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const L0=2/Math.PI, TAU=2*Math.PI;
+const pct=v=>Math.round(v*100)+'%';
+const lamXi=xi=>L0*(1-xi)+xi;                 // 논문 식 (1)
+const xiLam=l=>Math.min(1,Math.max(0,(l-L0)/(1-L0)));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+/* ---------- paraboloid helper ---------- */
+const sOf=(rho,a)=>0.5*rho*Math.sqrt(1+rho*rho/(a*a))+0.5*a*Math.asinh(rho/a);
+function rhoOf(s,a){let lo=0,hi=s;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(sOf(m,a)<s)lo=m;else hi=m}return (lo+hi)/2}
+const paraCache={};
+function paraA(R,pk){const key=R+'|'+pk;if(paraCache[key])return paraCache[key];const tgt=1-pk*(1-L0)*0.98;
+  let lo=R*0.01,hi=R*200;for(let i=0;i<60;i++){const m=Math.sqrt(lo*hi);if(rhoOf(R,m)/R<tgt)lo=m;else hi=m}return paraCache[key]=Math.sqrt(lo*hi)}
+
+/* ---------- patterns: f(x,y,G,P) → {dx,dy (접착선 방향), ph (선 위상 mm), xi, lp?, lq?, coh?} ---------- */
+const radial=(x,y,G,P)=>{const r=Math.max(1e-6,Math.hypot(x,y));const N=Math.max(6,Math.round(TAU*G.R/P.sp));return {dx:x/r,dy:y/r,ph:Math.atan2(y,x)*N*P.sp/TAU,r}};
+const azim=(x,y)=>{const r=Math.max(1e-6,Math.hypot(x,y));return {dx:-y/r,dy:x/r,ph:r,r}};
+const PATTERNS=[
+ {id:'cone',name:'원뿔',sub:'방사형 접착선',shape:'circle',mat:'fab',hint:['cone','saddle'],
+  expect:'접착선이 둘레만 줄여서 <b>원뿔</b>이 돼요. 둘레가 반지름보다 많이 줄수록 뾰족해져요.',
+  params:[{id:'xi',label:'접착선 굵기 ξ',min:0,max:0.7,step:0.02,val:0.08,hint:'굵을수록 덜 줄어서 원뿔이 낮아져요'}],
+  f(x,y,G,P){const o=radial(x,y,G,P);o.xi=P.xi;return o}},
+ {id:'anti',name:'안티콘',sub:'동심원 접착선',shape:'circle',mat:'fab',hint:['saddle','cone'],
+  expect:'반지름만 줄고 둘레는 그대로라 둘레가 남아요. 남는 길이 때문에 가장자리가 물결치는 <b>안티콘</b>이 돼요.',
+  params:[{id:'xi',label:'접착선 굵기 ξ',min:0,max:0.7,step:0.02,val:0.3}],
+  f(x,y,G,P){const o=azim(x,y);o.xi=P.xi;return o}},
+ {id:'hemi',name:'반구',sub:'방사형 + 굵기 변화',shape:'circle',mat:'fab',hint:['dome','saddle'],
+  expect:'접착선 굵기를 λ(r) = (R/r)·sin(r/R)로 바꿔서 둘레를 구처럼 줄여요. 높이 1이면 <b>반구</b>예요. 논문에서도 반구는 흐물거려서 방사형 선을 따라 한쪽으로 접히기 쉬워요. 단단한 돔은 포물면이나 지그재그 돔을 쓰세요.',
+  params:[{id:'dome',label:'높이 (1 = 반구)',min:0.3,max:1,step:0.05,val:0.85}],
+  f(x,y,G,P){const o=radial(x,y,G,P);const R=G.R/(P.dome*Math.PI/2);const l=o.r<1e-6?1:R*Math.sin(o.r/R)/o.r;o.xi=xiLam(l);o.lp=Math.max(L0,l);return o}},
+ {id:'para',name:'포물면',sub:'방사형 + 굵기 변화',shape:'circle',mat:'fab',hint:['dome','saddle'],
+  expect:'가운데는 둥글고 바깥으로 갈수록 곧게 퍼지는 <b>포물면</b>이에요. 논문의 3 m 구조물과 같은 형태예요.',
+  params:[{id:'pk',label:'뾰족함',min:0.3,max:1,step:0.05,val:0.9}],
+  f(x,y,G,P){const o=radial(x,y,G,P);const a=paraA(G.R,P.pk);const l=o.r<1e-3?1:rhoOf(o.r,a)/o.r;o.xi=xiLam(l);o.lp=Math.max(L0,l);return o}},
+ {id:'saddle',name:'안장',sub:'동심원 + 굵기 변화',shape:'circle',mat:'fab',hint:['saddle','cone'],
+  expect:'반지름을 바깥으로 갈수록 더 줄여서 곡률이 일정한 <b>안장</b>이 돼요. 둘레 쪽 공기관이 테두리를 잡아 줘서 단단해요.',
+  params:[{id:'sk',label:'휨 정도',min:0.3,max:1,step:0.05,val:0.9}],
+  f(x,y,G,P){const o=azim(x,y);const Rk=G.R/(P.sk*1.2);const l=1/Math.sqrt(1+(o.r/Rk)**2);o.xi=xiLam(l);o.lp=Math.max(L0,l);return o}},
+ {id:'helix',name:'헬리코이드',sub:'곧은 접착선 + 굵기 변화',shape:'strip',ratio:3,mat:'fab',stiff:1,kb:0.25,hint:['twist','twist'],
+  expect:'가운데 줄이 가장 많이 줄고 가장자리는 그대로라 가장자리가 남아요. 그래서 띠가 <b>나선으로 꼬여요</b>(그림 3·4).',
+  params:[{id:'tw',label:'꼬임 정도',min:0.3,max:1,step:0.05,val:1}],
+  f(x,y,G,P){const k=P.tw*Math.sqrt((Math.PI/2)**2-1)/G.HW;const l=Math.min(1,L0*Math.sqrt(1+(k*x)**2));return {dx:1,dy:0,ph:y,xi:xiLam(l),lp:l}}},
+ {id:'chelix',name:'곡선 헬리코이드',sub:'원호 접착선',shape:'strip',ratio:2.2,mat:'fab',stiff:1,kb:0.25,hint:['twist','twist'],
+  expect:'굵기는 같고 접착선 방향만 원호로 휘어서 수축 방향이 자리마다 달라요. 휘면서 <b>꼬여요</b>(그림 1·2).',
+  params:[{id:'xi',label:'접착선 굵기 ξ',min:0,max:0.7,step:0.02,val:0.1},{id:'curv',label:'원호 휘어짐',min:0.2,max:1,step:0.05,val:0.95}],
+  f(x,y,G,P){const Ra=G.HW/P.curv*1.02;const xx=clamp(x,-Ra*0.98,Ra*0.98);const s=Math.sqrt(Ra*Ra-xx*xx);const l=Math.hypot(1,xx/s);return {dx:1/l,dy:xx/s/l,ph:(y-(Ra-s))/l,xi:P.xi}}},
+ {id:'zz',name:'지그재그 돔',sub:'방사형 지그재그',shape:'circle',mat:'fab',hint:['dome','saddle'],
+  expect:'지그재그 각도 χ가 반지름 방향과 둘레 방향 수축의 비율을 정해요. 가운데는 크게, 바깥은 작게 하면 <b>돔</b>이 돼요.',
+  params:[{id:'xi',label:'접착선 굵기 ξ',min:0,max:0.6,step:0.02,val:0.05},{id:'c0',label:'가운데 χ',min:0,max:85,step:1,val:60,unit:'°'},{id:'c1',label:'가장자리 χ',min:0,max:85,step:1,val:8,unit:'°'},{id:'zp',label:'지그재그 주기',min:4,max:30,step:1,val:10,unit:' mm'}],
+  f(x,y,G,P){const o=radial(x,y,G,P);const t=Math.min(1,o.r/G.R);const chi=(P.c0+(P.c1-P.c0)*t)*Math.PI/180;const l=lamXi(P.xi);
+    const q=Math.sqrt(Math.sin(chi)**2+l*l*Math.cos(chi)**2);o.lq=l/q;o.lp=q;o.xi=P.xi;
+    const m=((o.r%P.zp)+P.zp)%P.zp;const tri=m<P.zp/2?m:P.zp-m;o.ph=o.ph-Math.tan(chi)*tri;return o}},
+ {id:'rim',name:'테두리 띠',sub:'Roman 영상 · 실리콘',shape:'circle',mat:'sil',hint:['saddle','saddle'],
+  expect:'테두리에만 방사형 공기길이 있어요. 실리콘이 둘레 방향으로 늘어나면서 남는 둘레가 <b>크게 물결치며 말려요</b>.',
+  params:[{id:'band',label:'테두리 띠 폭',min:0.1,max:0.8,step:0.05,val:0.3,fmt:pct},{id:'xi',label:'벽 굵기 ξ',min:0,max:0.7,step:0.02,val:0.35}],
+  f(x,y,G,P){const o=radial(x,y,G,P);if(o.r<G.R*(1-P.band)){o.xi=1;o.lp=1;o.ph=P.sp*0.5}else o.xi=P.xi;return o}},
+ {id:'img',name:'내 이미지',sub:'JPG·PNG 업로드',shape:'circle',mat:'fab',hint:['seed','seed'],
+  expect:'올린 그림의 <b>검은 선을 접착선</b>(실리콘이면 막힌 벽)으로, 흰 부분을 공기가 들어가는 관으로 읽어요. 줄무늬가 흐르는 방향을 그 자리의 방향으로 쓰고, 선이 없는 빈 곳은 변하지 않아요.',
+  params:[{id:'file',type:'file',label:'패턴 이미지'},{id:'shapeSel',type:'sel',label:'판 모양',opts:[['circle','원'],['strip','띠']],val:'circle'},{id:'inv',type:'chk',label:'흰 선이 접착선 (밝기 반전)',val:false}],
+  f(x,y,G,P){const sm=sampleImg(x,y,G);if(!sm)return {dx:1,dy:0,ph:P.sp*0.5,xi:1,lp:1};
+    const [dk,jxx,jxy,jyy]=sm,tr=jxx+jyy;const th=0.5*Math.atan2(2*jxy,jxx-jyy);const coh=tr>1e-9?Math.min(1,Math.sqrt((jxx-jyy)**2+4*jxy*jxy)/tr):0;
+    const xi=clamp(dk,0,1);const l=lamXi(xi);return {dx:-Math.sin(th),dy:Math.cos(th),ph:0,xi,lp:1+(l-1)*coh,coh}}},
+];
+
+/* ---------- state ---------- */
+const S={pat:'cone',size:160,mat:'fab',sp:6,eps:0.5,epar:0.08,bias:0,stiff:0.5,order:'all',ramp:0.3,dur:4,res:30,
+  needles:true,nsp:12,nlen:12,foot:10,heel:2};
+const PV={}; for(const p of PATTERNS){PV[p.id]={};for(const q of p.params) if(q.val!==undefined) PV[p.id][q.id]=q.val}
+const cur=()=>PATTERNS.find(p=>p.id===S.pat);
+function geomFor(p,size){const shape=p.id==='img'?PV.img.shapeSel:p.shape;
+  if(shape==='strip'){const W=size*0.4,H=W*(p.ratio||3);return {shape,W,H,HW:W/2,HH:H/2,R:Math.hypot(W,H)/2}}
+  return {shape:'circle',W:size,H:size,HW:size/2,HH:size/2,R:size/2}}
+function field(x,y){const p=cur();const P=Object.assign({sp:S.sp},PV[p.id]);const o=p.f(x,y,G,P);if(o.lp===undefined)o.lp=lamXi(o.xi);if(o.lq===undefined)o.lq=1;if(o.coh===undefined)o.coh=1;return o}
+let G=geomFor(PATTERNS[0],S.size);
+
+/* ---------- UI helpers ---------- */
+function makeRow(box,c,get,set,onChange){
+  const row=document.createElement('div');row.className='row'+(c.type==='chk'?' chk':'');const id='c_'+(c.key||c.id);let inp;
+  if(c.type==='sel'){row.innerHTML=`<label for="${id}">${c.label}</label>`;inp=document.createElement('select');inp.id=id;
+    for(const [v,t] of c.opts){const o=document.createElement('option');o.value=v;o.textContent=t;inp.append(o)}inp.value=get();row.append(inp);
+    inp.oninput=()=>{set(inp.value);onChange&&onChange()}}
+  else if(c.type==='chk'){inp=document.createElement('input');inp.type='checkbox';inp.id=id;inp.checked=get();row.append(inp);
+    const l=document.createElement('label');l.htmlFor=id;l.textContent=c.label;row.append(l);inp.oninput=()=>{set(inp.checked);onChange&&onChange()}}
+  else if(c.type==='file'){row.innerHTML=`<label for="${id}">${c.label}</label>`;inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.id=id;row.append(inp);
+    inp.onchange=()=>{const f=inp.files&&inp.files[0];if(f)loadImage(f)}}
+  else{row.innerHTML=`<label for="${id}">${c.label}</label><output></output>`;const out=row.querySelector('output');
+    inp=document.createElement('input');inp.type='range';inp.id=id;inp.min=c.min;inp.max=c.max;inp.step=c.step;inp.value=get();row.append(inp);
+    const show=()=>{const v=get();out.textContent=c.fmt?c.fmt(v):(c.step<1?(+v).toFixed(c.step<0.1?2:1):v)+(c.unit||'')};show();
+    inp.oninput=()=>{set(parseFloat(inp.value));show();onChange&&onChange()};inp.addEventListener('sync',show)}
+  if(c.hint){const h=document.createElement('span');h.className='hint';h.textContent=c.hint;row.append(h)}
+  box.append(row);return row;
+}
+const restart=()=>{needRebuild=true};
+function setRange(id){const el=document.getElementById('c_'+id);if(el){el.value=S[id];el.dispatchEvent(new Event('sync'))}}
+const COMMON=[
+ {id:'mat',type:'sel',label:'재료',opts:[['fab','열접착 천 — 접착선에 수직으로 줄어듦 (논문)'],['sil','실리콘 판 — 공기길에 수직으로 늘어남']],re:true,hint:'같은 패턴이라도 줄어들면 원뿔, 늘어나면 안장처럼 반대 형태가 나와요'},
+ {id:'eps',label:'실리콘 최대 늘어남',min:0.1,max:0.8,step:0.01,fmt:pct,re:true,show:()=>S.mat==='sil',hint:'보정용 띠에서 잰 값을 넣는 자리'},
+ {id:'bias',label:'공기길 위치 (실리콘 두께 안)',min:-1,max:1,step:0.05,show:()=>S.mat==='sil',hint:'− 뒷면 쪽 · + 앞면 쪽, 휘는 방향을 정해요'},
+ {id:'size',label:'크기',min:80,max:400,step:10,unit:' mm',re:true},
+ {id:'sp',label:'접착선 간격',min:3,max:16,step:0.5,unit:' mm',re:true},
+ {id:'stiff',label:'판 두께 (굽힘 강성)',min:0.1,max:1,step:0.05,hint:'얇으면 잔주름이 생기고, 두꺼우면 큰 형태로만 휘어요'},
+ {id:'order',type:'sel',label:'공기 순서',opts:[['all','한꺼번에'],['c2o','가운데 → 바깥'],['o2c','바깥 → 가운데'],['t2b','위 → 아래']],re:true},
+ {id:'ramp',label:'파도 폭',min:0.05,max:1,step:0.05,show:()=>S.order!=='all'},
+ {id:'dur',label:'부푸는 시간',min:1,max:12,step:0.5,unit:' 초'},
+ {id:'res',label:'메쉬 촘촘함',min:16,max:44,step:2,re:true,hint:'높을수록 매끈하지만 느려요'},
+];
+const NCTL=[
+ {id:'needles',type:'chk',label:'가시 보이기'},
+ {id:'nsp',label:'가시 간격',min:6,max:40,step:1,unit:' mm',re:'n'},
+ {id:'nlen',label:'가시 길이',min:4,max:40,step:1,unit:' mm'},
+ {id:'foot',label:'앞발–뒷발 간격',min:6,max:30,step:1,unit:' mm',re:'n',hint:'접착선을 가로질러 박혀요. 판이 줄거나 늘면 이 간격이 바뀌며 가시가 서요'},
+ {id:'heel',label:'뒤꿈치 길이',min:1,max:5,step:0.5,unit:' mm',hint:'짧을수록 작은 변화로도 서요'},
+];
+const commonRows=[];
+for(const c of COMMON){const r=makeRow(document.getElementById('common'),c,()=>S[c.id],v=>{S[c.id]=v},()=>{vis();if(c.re)restart()});commonRows.push([c,r])}
+for(const c of NCTL){makeRow(document.getElementById('needleCtl'),c,()=>S[c.id],v=>{S[c.id]=v},()=>{if(c.re)needNeedles=true})}
+function vis(){for(const [c,r] of commonRows) if(c.show) r.hidden=!c.show()}
+vis();
+function showParams(){
+  const box=document.getElementById('pparams');box.innerHTML='';const p=cur();
+  document.getElementById('expect').innerHTML=`<div>${p.expect}</div>`;
+  for(const q of p.params) makeRow(box,Object.assign({key:p.id+'_'+q.id},q),()=>PV[p.id][q.id],v=>{PV[p.id][q.id]=v},()=>{if(q.type!=='file'){drawThumbs();restart()}});
+}
+
+/* ---------- gallery thumbnails ---------- */
+const gal=document.getElementById('gallery');
+function isDark(){const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
+function drawPatternTo(ctx,w,h,p,Gg,full){
+  const P=Object.assign({sp:S.sp},PV[p.id]);const img=ctx.createImageData(w,h);const d=img.data;const dk=isDark();
+  const base=full?[236,233,229]:(dk?[60,57,54]:[242,239,235]), seam=full?[58,54,50]:(dk?[226,222,216]:[40,37,34]);
+  const spDraw=full?S.sp:Math.max(S.sp,Gg.W/11);
+  for(let py=0;py<h;py++)for(let px=0;px<w;px++){
+    const x=-Gg.HW+(px+0.5)/w*Gg.W, y=Gg.HH-(py+0.5)/h*Gg.H; const o=4*(py*w+px);
+    const inside=Gg.shape==='circle'?x*x+y*y<=Gg.R*Gg.R:true; if(!inside){d[o+3]=0;continue}
+    let t;
+    if(p.id==='img'){t=IMG&&IMG.maps?sampleGray(x,y,Gg):0}
+    else{const Pq=Object.assign({},P,{sp:spDraw});const f=p.f(x,y,Gg,Pq);const xi=Math.max(full?0.07:0.16,Math.min(1,f.xi));const fr=((f.ph/Pq.sp)%1+1)%1;t=fr<xi?1:0}
+    d[o]=base[0]+(seam[0]-base[0])*t;d[o+1]=base[1]+(seam[1]-base[1])*t;d[o+2]=base[2]+(seam[2]-base[2])*t;d[o+3]=255}
+  ctx.putImageData(img,0,0);
+}
+const thumbs={};
+function drawThumbs(){for(const p of PATTERNS){const c=thumbs[p.id];if(!c)continue;const Gg=geomFor(p,160);const w=96,h=96;c.width=w;c.height=h;
+  const ctx=c.getContext('2d');ctx.clearRect(0,0,w,h);const tmp=document.createElement('canvas');const ar=Gg.H/Gg.W;const tw=ar>1?Math.round(h/ar):w,th=ar>1?h:Math.round(w*ar);
+  tmp.width=tw;tmp.height=th;drawPatternTo(tmp.getContext('2d'),tw,th,p,Gg,false);ctx.drawImage(tmp,(w-tw)/2,(h-th)/2)}}
+for(const p of PATTERNS){const b=document.createElement('button');b.className='card';b.id='pat_'+p.id;
+  const c=document.createElement('canvas');thumbs[p.id]=c;b.append(c);
+  b.insertAdjacentHTML('beforeend',`<b>${p.name}</b><span>${p.sub}</span>`);
+  b.onclick=()=>selectPattern(p.id);gal.append(b)}
+function selectPattern(id){S.pat=id;const p=cur();S.mat=p.mat;document.getElementById('c_mat').value=S.mat;S.stiff=p.stiff||0.5;setRange('stiff');vis();
+  gal.querySelectorAll('.card').forEach(b=>b.classList.toggle('on',b.id==='pat_'+id));showParams();restart()}
+
+/* ---------- three ---------- */
+const view=document.getElementById('view');
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));view.append(renderer.domElement);
+const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(35,1,1,5000);
+const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x6b625a,1.1));
+const sun=new THREE.DirectionalLight(0xffffff,2.0);sun.position.set(-1.2,0.9,0.7);scene.add(sun);
+const rim=new THREE.DirectionalLight(0xffe2c8,0.6);rim.position.set(1,-0.4,-0.8);scene.add(rim);
+function themeBg(){const cs=getComputedStyle(document.documentElement);scene.background=new THREE.Color(cs.getPropertyValue('--stage').trim()||'#e7e4e0');drawThumbs()}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeBg);
+new MutationObserver(themeBg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+function resize(){const r=view.getBoundingClientRect();renderer.setSize(r.width,r.height,false);renderer.domElement.style.width=r.width+'px';renderer.domElement.style.height=r.height+'px';cam.aspect=r.width/Math.max(1,r.height);cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(view);
+const texCanvas=document.createElement('canvas');const tex=new THREE.CanvasTexture(texCanvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+const mat=new THREE.MeshStandardMaterial({map:tex,roughness:0.62,metalness:0,side:THREE.DoubleSide});
+let meshObj=null;
+const needleGeo=new THREE.ConeGeometry(0.5,1,7);needleGeo.translate(0,0.5,0);
+const needleMat=new THREE.MeshStandardMaterial({color:0xec6c10,roughness:0.45});
+let needleObj=null;
+
+/* ---------- mesh ---------- */
+let M=null;
+function buildMesh(){
+  G=geomFor(cur(),S.size);const P=[],T=[];
+  if(G.shape==='circle'){
+    const Nr=Math.round(S.res/2);P.push(0,0);let prev=[0];
+    for(let k=1;k<=Nr;k++){const n=6*k,r=G.R*k/Nr,ring=[];for(let m=0;m<n;m++){const a=TAU*m/n;ring.push(P.length/2);P.push(r*Math.cos(a),r*Math.sin(a))}
+      if(k===1){for(let m=0;m<n;m++)T.push(0,ring[m],ring[(m+1)%n])}
+      else{const n1=prev.length;let i=0,j=0;while(i<n1||j<n){const ti=(i+1)/n1,tj=(j+1)/n;
+        if(j<n&&(i>=n1||tj<=ti)){T.push(prev[i%n1],ring[j%n],ring[(j+1)%n]);j++}else{T.push(prev[i%n1],ring[j%n],prev[(i+1)%n1]);i++}}}
+      prev=ring}
+  }else{
+    const Nx=Math.max(6,Math.round(S.res*0.45)),Ny=Math.round(Nx*G.H/G.W);const idx=(i,j)=>j*(Nx+1)+i;
+    for(let j=0;j<=Ny;j++)for(let i=0;i<=Nx;i++)P.push(-G.HW+G.W*i/Nx,-G.HH+G.H*j/Ny);
+    for(let j=0;j<Ny;j++)for(let i=0;i<Nx;i++){const a=idx(i,j),b=idx(i+1,j),c=idx(i,j+1),d=idx(i+1,j+1);if((i+j)%2===0)T.push(a,b,d,a,d,c);else T.push(a,b,c,b,d,c)}
+  }
+  const n=P.length/2,X0=new Float64Array(P),tris=new Uint32Array(T);
+  const em=new Set(),E=[],opp=new Map();
+  for(let t=0;t<tris.length;t+=3)for(let e=0;e<3;e++){const a=tris[t+e],b=tris[t+(e+1)%3],c=tris[t+(e+2)%3];const k=a<b?a*n+b:b*n+a;
+    if(!em.has(k)){em.add(k);E.push(Math.min(a,b),Math.max(a,b))}const l=opp.get(k);if(l)l.push(c);else opp.set(k,[c])}
+  const VE=[];for(const l of opp.values())if(l.length===2)VE.push(l[0],l[1]);
+  const deg=new Uint32Array(n+1);for(const v of E)deg[v+1]++;for(let i=0;i<n;i++)deg[i+1]+=deg[i];
+  const nb=new Uint32Array(E.length);const fill=deg.slice(0,n);for(let k=0;k<E.length;k+=2){nb[fill[E[k]]++]=E[k+1];nb[fill[E[k+1]]++]=E[k]}
+  let L=0;for(let k=0;k<E.length;k+=2)L+=Math.hypot(X0[2*E[k]]-X0[2*E[k+1]],X0[2*E[k]+1]-X0[2*E[k+1]+1]);L/=E.length/2;
+  const mk=(A)=>{const m=A.length/2;return {A:new Uint32Array(A),m,D:new Float32Array(m),N:new Float32Array(m),TP:new Float32Array(m),TQ:new Float32Array(m),Sx:new Float32Array(m),tgt:new Float32Array(m)}};
+  M={n,X0,tris,ell:L,nbS:deg,nb,C:[mk(E),mk(VE)],pos:new Float32Array(3*n),prev:new Float32Array(3*n),inv:new Float32Array(n).fill(1),
+     nrm:new Float32Array(3*n),tmp:new Float32Array(n),vS:new Float32Array(n),vA:new Float32Array(n),pinPos:new Float32Array(3*n)};
+  const Gd=24;M.Gd=Gd;M.bk=Array.from({length:Gd*Gd},()=>[]);
+  M.gx=x=>clamp(Math.floor((x+G.HW)/G.W*Gd),0,Gd-1);M.gy=y=>clamp(Math.floor((y+G.HH)/G.H*Gd),0,Gd-1);
+  for(let t=0;t<tris.length;t+=3){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let e=0;e<3;e++){const v=tris[t+e];x0=Math.min(x0,X0[2*v]);x1=Math.max(x1,X0[2*v]);y0=Math.min(y0,X0[2*v+1]);y1=Math.max(y1,X0[2*v+1])}
+    for(let a=M.gx(x0);a<=M.gx(x1);a++)for(let b=M.gy(y0);b<=M.gy(y1);b++)M.bk[b*Gd+a].push(t)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(M.pos,3));
+  const uv=new Float32Array(2*n);for(let i=0;i<n;i++){uv[2*i]=(X0[2*i]+G.HW)/G.W;uv[2*i+1]=(X0[2*i+1]+G.HH)/G.H}
+  geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setAttribute('normal',new THREE.BufferAttribute(M.nrm,3));geo.setIndex(new THREE.BufferAttribute(tris,1));
+  if(meshObj){scene.remove(meshObj);meshObj.geometry.dispose()}meshObj=new THREE.Mesh(geo,mat);scene.add(meshObj);
+}
+function computeField(){
+  const {X0,n}=M;if(cur().id==='img')processImage();
+  for(const C of M.C){for(let k=0;k<C.m;k++){const a=C.A[2*k],b=C.A[2*k+1];const mx=(X0[2*a]+X0[2*b])/2,my=(X0[2*a+1]+X0[2*b+1])/2;
+    const ex=X0[2*b]-X0[2*a],ey=X0[2*b+1]-X0[2*a+1];const f=field(mx,my);
+    C.D[k]=ex*f.dx+ey*f.dy;C.N[k]=-ex*f.dy+ey*f.dx;
+    if(S.mat==='fab'){C.TP[k]=f.lp;C.TQ[k]=f.lq}
+    else{const ap=(1-f.lp)/(1-L0),aq=(1-f.lq)/(1-L0);let tp=1+S.eps*ap,tq=1+S.eps*(S.epar*ap+aq);tq+=(tp-tq)*(1-f.coh);C.TP[k]=tp;C.TQ[k]=tq}
+    C.Sx[k]=orderVal(mx,my)}}
+  for(let i=0;i<n;i++){M.vS[i]=orderVal(X0[2*i],X0[2*i+1]);const f=field(X0[2*i],X0[2*i+1]);M.vA[i]=(1-f.lp)/(1-L0)}
+}
+function orderVal(x,y){switch(S.order){case 'c2o':return Math.min(1,Math.hypot(x,y)/G.R);case 'o2c':return 1-Math.min(1,Math.hypot(x,y)/G.R);case 't2b':return (G.HH-y)/G.H}return 0}
+let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647-0.5};
+function hintZ(x,y){const p=cur();const kind=p.hint[S.mat==='fab'?0:1];const R=G.R,A=R*0.05,r=Math.hypot(x,y)/R;
+  switch(kind){case 'cone':return A*(1-r);case 'dome':return A*(1-r*r);case 'saddle':return A*(x*x-y*y)/(R*R);case 'twist':return A*8*x*y/(G.W*G.H);}
+  return 0}
+function resetFlat(){const {n,X0,pos,prev}=M;seed=7;
+  for(let i=0;i<n;i++){const x=X0[2*i],y=X0[2*i+1];pos[3*i]=x;pos[3*i+1]=y;pos[3*i+2]=hintZ(x,y)+rnd()*M.ell*0.01}prev.set(pos);
+  M.inv.fill(1);let c=0,bd=1e18;for(let i=0;i<n;i++){const d=X0[2*i]**2+X0[2*i+1]**2;if(d<bd){bd=d;c=i}}
+  const pin=[c];const best=[-1,-1],bdx=[1e18,1e18];
+  for(let i=0;i<n;i++){if(i===c)continue;const dx=X0[2*i]-X0[2*c],dy=X0[2*i+1]-X0[2*c+1];if(Math.abs(dy)>M.ell*0.3)continue;
+    if(dx>0&&dx<bdx[0]){bdx[0]=dx;best[0]=i}if(dx<0&&-dx<bdx[1]){bdx[1]=-dx;best[1]=i}}
+  for(const b of best)if(b>=0)pin.push(b);
+  M.pinned=pin; // 고정점 없이 강체 움직임만 제거
+}
+function frameCamera(){const D=Math.max(G.W,G.H);cam.near=D/100;cam.far=D*20;cam.updateProjectionMatrix();
+  cam.position.set(D*0.6,D*0.35,D*1.35);ctl.target.set(0,0,0);ctl.update()}
+
+/* ---------- image ---------- */
+let IMG=null;
+function loadImage(f){const url=URL.createObjectURL(f);const im=new Image();
+  im.onload=()=>{IMG={im};URL.revokeObjectURL(url);processImage();drawThumbs();if(S.pat!=='img')selectPattern('img');else restart()};
+  im.onerror=()=>{URL.revokeObjectURL(url);document.getElementById('expect').textContent='이미지를 열 수 없어요. JPG나 PNG 파일인지 확인해 주세요.'};im.src=url}
+function boxBlur(a,w,h,R){const t=new Float32Array(a.length),o=new Float32Array(a.length);
+  for(let y=0;y<h;y++){let s=0;for(let x=-R;x<=R;x++)s+=a[y*w+clamp(x,0,w-1)];for(let x=0;x<w;x++){t[y*w+x]=s/(2*R+1);s+=a[y*w+Math.min(w-1,x+R+1)]-a[y*w+Math.max(0,x-R)]}}
+  for(let x=0;x<w;x++){let s=0;for(let y=-R;y<=R;y++)s+=t[clamp(y,0,h-1)*w+x];for(let y=0;y<h;y++){o[y*w+x]=s/(2*R+1);s+=t[Math.min(h-1,y+R+1)*w+x]-t[Math.max(0,y-R)*w+x]}}return o}
+function processImage(){if(!IMG)return;const Gg=geomFor(PATTERNS.find(p=>p.id==='img'),S.size);const Nn=320,ar=Gg.H/Gg.W;let iw,ih;
+  if(ar>=1){ih=Nn;iw=Math.max(32,Math.round(Nn/ar))}else{iw=Nn;ih=Math.max(32,Math.round(Nn*ar))}
+  const cv=document.createElement('canvas');cv.width=iw;cv.height=ih;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,iw,ih);cx.drawImage(IMG.im,0,0,iw,ih);
+  const d=cx.getImageData(0,0,iw,ih).data,g=new Float32Array(iw*ih);for(let i=0;i<iw*ih;i++){const l=(0.299*d[4*i]+0.587*d[4*i+1]+0.114*d[4*i+2])/255;g[i]=PV.img.inv?l:1-l}
+  const xx=new Float32Array(iw*ih),xy=new Float32Array(iw*ih),yy=new Float32Array(iw*ih);const Gp=(x,y)=>g[clamp(y,0,ih-1)*iw+clamp(x,0,iw-1)];
+  for(let y=0;y<ih;y++)for(let x=0;x<iw;x++){const gx=(Gp(x+1,y-1)+2*Gp(x+1,y)+Gp(x+1,y+1))-(Gp(x-1,y-1)+2*Gp(x-1,y)+Gp(x-1,y+1));
+    const gy=-((Gp(x-1,y+1)+2*Gp(x,y+1)+Gp(x+1,y+1))-(Gp(x-1,y-1)+2*Gp(x,y-1)+Gp(x+1,y-1)));const i=y*iw+x;xx[i]=gx*gx;xy[i]=gx*gy;yy[i]=gy*gy}
+  const R=Math.max(2,Math.round(Math.max(iw,ih)/36));IMG.maps={iw,ih,gray:g,dark:boxBlur(g,iw,ih,R),jxx:boxBlur(xx,iw,ih,R),jxy:boxBlur(xy,iw,ih,R),jyy:boxBlur(yy,iw,ih,R)}}
+function bil(a,u,v,iw,ih){const x0=clamp(Math.floor(u),0,iw-1),y0=clamp(Math.floor(v),0,ih-1),x1=Math.min(iw-1,x0+1),y1=Math.min(ih-1,y0+1),fx=clamp(u-x0,0,1),fy=clamp(v-y0,0,1);
+  return a[y0*iw+x0]*(1-fx)*(1-fy)+a[y0*iw+x1]*fx*(1-fy)+a[y1*iw+x0]*(1-fx)*fy+a[y1*iw+x1]*fx*fy}
+function sampleImg(x,y,Gg){if(!IMG||!IMG.maps)return null;const m=IMG.maps;const u=(x+Gg.HW)/Gg.W*(m.iw-1),v=(Gg.HH-y)/Gg.H*(m.ih-1);
+  return [bil(m.dark,u,v,m.iw,m.ih),bil(m.jxx,u,v,m.iw,m.ih),bil(m.jxy,u,v,m.iw,m.ih),bil(m.jyy,u,v,m.iw,m.ih)]}
+function sampleGray(x,y,Gg){const m=IMG.maps;const u=Math.round((x+Gg.HW)/Gg.W*(m.iw-1)),v=Math.round((Gg.HH-y)/Gg.H*(m.ih-1));return m.gray[clamp(v,0,m.ih-1)*m.iw+clamp(u,0,m.iw-1)]}
+
+/* ---------- texture + plan ---------- */
+function drawTexture(){const longPx=1200,ar=G.H/G.W;let cw,ch;if(ar>=1){ch=longPx;cw=Math.max(256,Math.round(longPx/ar))}else{cw=longPx;ch=Math.max(256,Math.round(longPx*ar))}
+  texCanvas.width=cw;texCanvas.height=ch;drawPatternTo(texCanvas.getContext('2d'),cw,ch,cur(),G,true);
+  if(S.mat==='sil'){const c=texCanvas.getContext('2d');c.globalCompositeOperation='source-atop';c.fillStyle='rgba(255,255,255,0.45)';c.fillRect(0,0,cw,ch);c.globalCompositeOperation='source-over'}
+  tex.needsUpdate=true}
+const plan=document.getElementById('plan');
+function drawPlan(){if(!texCanvas.width)return;const box=innerWidth<820?110:170,ar=G.H/G.W;const pw=ar>=1?Math.round(box/ar):box,ph=ar>=1?box:Math.round(box*ar);
+  const dpr=Math.min(2,devicePixelRatio);plan.width=pw*dpr;plan.height=ph*dpr;plan.style.width=pw+'px';plan.style.height=ph+'px';
+  const c=plan.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,pw,ph);c.drawImage(texCanvas,0,0,pw,ph);
+  if(ND&&S.needles){const ac=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#ec6c10';c.strokeStyle=ac;c.fillStyle=ac;c.lineWidth=1.3;
+    const X=x=>(x+G.HW)/G.W*pw,Y=y=>(G.HH-y)/G.H*ph;for(const q of ND){c.beginPath();c.moveTo(X(q.x),Y(q.y));c.lineTo(X(q.bx),Y(q.by));c.stroke();c.beginPath();c.arc(X(q.x),Y(q.y),1.5,0,7);c.fill()}}}
+
+/* ---------- needles ---------- */
+let ND=null;
+function locate(x,y){const {X0,tris}=M;const list=M.bk[M.gy(y)*M.Gd+M.gx(x)];
+  for(const t of list){const a=tris[t],b=tris[t+1],c=tris[t+2];const x1=X0[2*a],y1=X0[2*a+1],x2=X0[2*b],y2=X0[2*b+1],x3=X0[2*c],y3=X0[2*c+1];
+    const det=(y2-y3)*(x1-x3)+(x3-x2)*(y1-y3);if(Math.abs(det)<1e-12)continue;
+    const l1=((y2-y3)*(x-x3)+(x3-x2)*(y-y3))/det,l2=((y3-y1)*(x-x3)+(x1-x3)*(y-y3))/det,l3=1-l1-l2;
+    if(l1>=-1e-6&&l2>=-1e-6&&l3>=-1e-6)return [a,b,c,l1,l2,l3]}return null}
+function buildNeedles(){const sp=S.nsp,f=S.foot,arr=[];const nx0=Math.floor(G.W/sp),ny0=Math.floor(G.H/sp);
+  for(let j=0;j<ny0;j++)for(let i=0;i<nx0;i++){const x=-G.HW+(G.W-nx0*sp)/2+sp*(i+0.5),y=-G.HH+(G.H-ny0*sp)/2+sp*(j+0.5);
+    const A=locate(x,y);if(!A)continue;const fl=field(x,y);const px=-fl.dy,py=fl.dx;if(Math.hypot(px,py)<0.5||Math.hypot(x,y)<f*0.6&&G.shape==='circle')continue;
+    if(Math.abs(1-fl.lp)<0.02&&Math.abs(1-fl.lq)<0.02)continue;
+    let bx=x+px*f,by=y+py*f,B=locate(bx,by);if(!B){bx=x-px*f;by=y-py*f;B=locate(bx,by)}if(!B)continue;arr.push({A,B,x,y,bx,by})}
+  ND=arr;if(needleObj)scene.remove(needleObj);needleObj=new THREE.InstancedMesh(needleGeo,needleMat,Math.max(1,arr.length));needleObj.count=arr.length;
+  needleObj.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(needleObj);drawPlan()}
+const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_up=new THREE.Vector3(0,1,0),_d=new THREE.Vector3(),_p=new THREE.Vector3(),_s=new THREE.Vector3();
+function interp(L,arr,out){const [a,b,c,l1,l2,l3]=L;for(let k=0;k<3;k++)out[k]=arr[3*a+k]*l1+arr[3*b+k]*l2+arr[3*c+k]*l3;return out}
+const hS=document.getElementById('hStand'),hM=document.getElementById('hMax'),hR=document.getElementById('hReq');
+function updateNeedles(){if(!ND||!needleObj)return;needleObj.visible=S.needles;const Sf=S.foot,h=S.heel,fab=S.mat==='fab';const p=[0,0,0],q=[0,0,0],nn=[0,0,0];
+  let stand=0,maxE=0;ND.forEach((o,i)=>{interp(o.A,M.pos,p);interp(o.B,M.pos,q);interp(o.A,M.nrm,nn);const nl=Math.hypot(...nn)||1;nn[0]/=nl;nn[1]/=nl;nn[2]/=nl;
+    const L0d=Math.hypot(o.bx-o.x,o.by-o.y),L=Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]);let e=L/L0d-1;if(fab)e=-e;maxE=Math.max(maxE,e);
+    let th=0;if(e>0){const Bx=Sf*(1+e);th=Math.asin(Math.min(1,(Bx*Bx-Sf*Sf)/(2*Bx*h)))}if(th>70*Math.PI/180)stand++;
+    let tx=q[0]-p[0],ty=q[1]-p[1],tz=q[2]-p[2];const dn=tx*nn[0]+ty*nn[1]+tz*nn[2];tx-=dn*nn[0];ty-=dn*nn[1];tz-=dn*nn[2];const tl=Math.hypot(tx,ty,tz)||1;
+    const c=Math.cos(th),s=Math.sin(th);_d.set(c*tx/tl+s*nn[0],c*ty/tl+s*nn[1],c*tz/tl+s*nn[2]).normalize();_q.setFromUnitVectors(_up,_d);
+    _p.set(p[0]+nn[0]*0.7,p[1]+nn[1]*0.7,p[2]+nn[2]*0.7);_s.set(1.1,S.nlen,1.1);_m.compose(_p,_q,_s);needleObj.setMatrixAt(i,_m)});
+  needleObj.instanceMatrix.needsUpdate=true;hS.textContent=`${stand} / ${ND.length}`;hS.className=stand?'ok':'';hM.textContent=pct(Math.max(0,maxE));hR.textContent=pct((h+Math.sqrt(h*h+Sf*Sf))/Sf-1)}
+
+/* ---------- solver (준정적: 압력을 천천히 올리며 매 단계 평형을 따라감) ---------- */
+const run={T:0,target:1};
+function computeNormals(){const {tris,pos,nrm,n}=M;nrm.fill(0);
+  for(let t=0;t<tris.length;t+=3){const a=3*tris[t],b=3*tris[t+1],c=3*tris[t+2];const ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2];
+    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;nrm[a]+=nx;nrm[a+1]+=ny;nrm[a+2]+=nz;nrm[b]+=nx;nrm[b+1]+=ny;nrm[b+2]+=nz;nrm[c]+=nx;nrm[c+1]+=ny;nrm[c+2]+=nz}
+  for(let i=0;i<n;i++){const o=3*i;const l=Math.hypot(nrm[o],nrm[o+1],nrm[o+2])||1;nrm[o]/=l;nrm[o+1]/=l;nrm[o+2]/=l}}
+function removeRigid(){ // 판 전체가 통째로 돌거나 떠다니는 움직임을 없앰 (변형만 남김)
+  const {n,pos,prev}=M;let cx=0,cy=0,cz=0,px=0,py=0,pz=0;
+  for(let i=0;i<n;i++){const o=3*i;cx+=pos[o];cy+=pos[o+1];cz+=pos[o+2];px+=pos[o]-prev[o];py+=pos[o+1]-prev[o+1];pz+=pos[o+2]-prev[o+2]}
+  cx/=n;cy/=n;cz/=n;px/=n;py/=n;pz/=n;
+  let Lx=0,Ly=0,Lz=0,Ixx=0,Iyy=0,Izz=0,Ixy=0,Ixz=0,Iyz=0;
+  for(let i=0;i<n;i++){const o=3*i;const rx=pos[o]-cx,ry=pos[o+1]-cy,rz=pos[o+2]-cz;const vx=pos[o]-prev[o]-px,vy=pos[o+1]-prev[o+1]-py,vz=pos[o+2]-prev[o+2]-pz;
+    Lx+=ry*vz-rz*vy;Ly+=rz*vx-rx*vz;Lz+=rx*vy-ry*vx;Ixx+=ry*ry+rz*rz;Iyy+=rx*rx+rz*rz;Izz+=rx*rx+ry*ry;Ixy-=rx*ry;Ixz-=rx*rz;Iyz-=ry*rz}
+  const a=Ixx,b=Ixy,c=Ixz,d=Iyy,e=Iyz,f=Izz;const det=a*(d*f-e*e)-b*(b*f-e*c)+c*(b*e-d*c);if(Math.abs(det)<1e-12)return;
+  const i00=(d*f-e*e)/det,i01=(c*e-b*f)/det,i02=(b*e-c*d)/det,i11=(a*f-c*c)/det,i12=(b*c-a*e)/det,i22=(a*d-b*b)/det;
+  const wx=i00*Lx+i01*Ly+i02*Lz,wy=i01*Lx+i11*Ly+i12*Lz,wz=i02*Lx+i12*Ly+i22*Lz;
+  for(let i=0;i<n;i++){const o=3*i;const rx=pos[o]-cx,ry=pos[o+1]-cy,rz=pos[o+2]-cz;
+    prev[o]+=px+(wy*rz-wz*ry);prev[o+1]+=py+(wz*rx-wx*rz);prev[o+2]+=pz+(wx*ry-wy*rx)}
+}
+function stepPhysics(){
+  const {n,pos,prev,inv,nrm,tmp,nbS,nb,vS,vA,pinPos}=M;const ramp=S.ramp,TT=run.T*(1+ramp);const prog=S.order==='all'?(()=>run.T):(s=>clamp((TT-s)/ramp,0,1));const damp=run.T===run.target?0.6:0.88;
+  const sm=t=>t*t*(3-2*t);
+  for(const C of M.C)for(let k=0;k<C.m;k++){const pl=sm(prog(C.Sx[k]));const tp=1+(C.TP[k]-1)*pl,tq=1+(C.TQ[k]-1)*pl;C.tgt[k]=Math.hypot(tq*C.D[k],tp*C.N[k])}
+  const pc=cur(),ks=S.stiff,kb=pc.kb||0.06,biasK=S.mat==='sil'?S.bias*M.ell*M.ell*10/Math.max(G.W,G.H)*S.eps:(pc.bulge||0)*M.ell*M.ell*4/Math.max(G.W,G.H);
+  for(let s=0;s<2;s++){
+    removeRigid();
+    for(let i=0;i<n;i++){if(!inv[i])continue;const o=3*i;for(let a=0;a<3;a++){const v=(pos[o+a]-prev[o+a])*damp;prev[o+a]=pos[o+a];pos[o+a]+=v}}
+    computeNormals();
+    for(let it=0;it<12;it++){const fw=it%2===0;
+      M.C.forEach((C,ci)=>{const st=ci===0?1:ks;const A=C.A,tg=C.tgt,m=C.m;
+        for(let q2=0;q2<m;q2++){const k=fw?q2:m-1-q2;const a=A[2*k],b=A[2*k+1];const wa=inv[a],wb=inv[b],ws=wa+wb;if(!ws)continue;
+          const a3=3*a,b3=3*b;const dx=pos[b3]-pos[a3],dy=pos[b3+1]-pos[a3+1],dz=pos[b3+2]-pos[a3+2];const L=Math.sqrt(dx*dx+dy*dy+dz*dz);if(L<1e-9)continue;
+          const c=st*(L-tg[k])/(L*ws);pos[a3]+=wa*c*dx;pos[a3+1]+=wa*c*dy;pos[a3+2]+=wa*c*dz;pos[b3]-=wb*c*dx;pos[b3+1]-=wb*c*dy;pos[b3+2]-=wb*c*dz}});
+      for(let i=0;i<n;i++){if(!inv[i]){tmp[i]=0;continue}let ax=0,ay=0,az=0;const s0=nbS[i],s1=nbS[i+1];for(let j=s0;j<s1;j++){const v=3*nb[j];ax+=pos[v];ay+=pos[v+1];az+=pos[v+2]}
+        const c=s1-s0,o=3*i;tmp[i]=(ax/c-pos[o])*nrm[o]+(ay/c-pos[o+1])*nrm[o+1]+(az/c-pos[o+2])*nrm[o+2]+biasK*vA[i]*sm(prog(vS[i]))}
+      for(let i=0;i<n;i++){if(!inv[i])continue;const o=3*i,d=kb*tmp[i];pos[o]+=d*nrm[o];pos[o+1]+=d*nrm[o+1];pos[o+2]+=d*nrm[o+2]}
+    }
+    for(let i=0;i<n;i++)if(!inv[i]){const o=3*i;pos[o]=pinPos[o];pos[o+1]=pinPos[o+1];pos[o+2]=pinPos[o+2];prev[o]=pos[o];prev[o+1]=pos[o+1];prev[o+2]=pos[o+2]}
+  }
+  {let cx=0,cy=0,cz=0;for(let i=0;i<n;i++){cx+=pos[3*i];cy+=pos[3*i+1];cz+=pos[3*i+2]}cx/=n;cy/=n;cz/=n;
+   for(let i=0;i<n;i++){pos[3*i]-=cx;pos[3*i+1]-=cy;pos[3*i+2]-=cz;prev[3*i]-=cx;prev[3*i+1]-=cy;prev[3*i+2]-=cz}}
+  computeNormals();
+}
+
+/* ---------- control flow ---------- */
+let needRebuild=true,needNeedles=false;
+const progIn=document.getElementById('prog'),progOut=document.getElementById('progOut');let dragging=false;
+progIn.addEventListener('pointerdown',()=>{dragging=true});addEventListener('pointerup',()=>{dragging=false});
+progIn.addEventListener('input',()=>{run.T=parseFloat(progIn.value);run.target=run.T});
+document.getElementById('bIn').onclick=()=>{run.target=1};
+document.getElementById('bOut').onclick=()=>{run.target=0};
+document.getElementById('bRe').onclick=()=>{restart()};
+function rebuild(){buildMesh();computeField();resetFlat();drawTexture();buildNeedles();frameCamera();run.T=0;run.target=1}
+let last=performance.now();
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(needRebuild){needRebuild=false;needNeedles=false;rebuild()}
+  if(needNeedles){needNeedles=false;buildNeedles()}
+  if(!dragging){const rate=dt/S.dur;if(run.T<run.target)run.T=Math.min(run.target,run.T+rate);else if(run.T>run.target)run.T=Math.max(run.target,run.T-rate);progIn.value=run.T}
+  progOut.textContent=pct(run.T);
+  stepPhysics();meshObj.geometry.attributes.position.needsUpdate=true;meshObj.geometry.attributes.normal.needsUpdate=true;meshObj.geometry.computeBoundingSphere();
+  updateNeedles();ctl.update();renderer.render(scene,cam);requestAnimationFrame(frame)}
+addEventListener('resize',()=>drawPlan());
+resize();themeBg();selectPattern('cone');
+requestAnimationFrame(frame);
+</script>
+
+</body></html>

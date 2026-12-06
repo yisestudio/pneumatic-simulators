@@ -1,0 +1,708 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>바로모프 패턴 스튜디오</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 왼쪽 패턴 갤러리 + 조절, 오른쪽 3D 무대. 좁은 화면에서는 무대 위, 패널 아래. */
+:root{
+  --bg:#f3f2f0; --panel:#fbfaf8; --fg:#1d1b19; --muted:#6f6a64; --line:#dfdbd6;
+  --accent:#ec6c10; --stage:#e7e4e0; --chip:#eeebe7; --card:#ffffff;
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#131211; --panel:#1a1918; --fg:#ecebe8; --muted:#9b958e; --line:#2f2c29;
+  --accent:#ff8833; --stage:#0e0d0c; --chip:#252321; --card:#22201e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#131211; --panel:#1a1918; --fg:#ecebe8; --muted:#9b958e; --line:#2f2c29;
+  --accent:#ff8833; --stage:#0e0d0c; --chip:#252321; --card:#22201e; color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:13px}
+.app{display:grid;grid-template-columns:360px minmax(0,1fr);height:100%}
+.panel{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;
+  padding-block:18px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:16px}
+.panel h1{font-size:17px;font-weight:600;margin:0 0 4px;text-wrap:balance}
+.lede{color:var(--muted);margin:0 0 14px;line-height:1.55}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 6px 7px;cursor:pointer;
+  display:flex;flex-direction:column;gap:4px;text-align:left;min-width:0}
+.card canvas{width:100%;aspect-ratio:1;display:block;border-radius:4px;background:var(--chip)}
+.card b{font-weight:600;font-size:12px}
+.card span{color:var(--muted);font-size:10.5px;line-height:1.3}
+.card:hover,.card:focus-visible{border-color:var(--accent);outline:none}
+.card.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;
+  margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+.expect{background:var(--chip);border-radius:6px;padding:8px 10px;line-height:1.5;margin-bottom:10px}
+.expect b{color:var(--accent);font-weight:600}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;margin-bottom:9px}
+.row[hidden]{display:none}
+.row output{font-family:var(--mono);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:0}
+.row select,.row input[type=file]{grid-column:1/-1;font:inherit;color:var(--fg)}
+.row select{background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:5px 6px}
+.row .hint{grid-column:1/-1;color:var(--muted);font-size:11px;line-height:1.45}
+.row.chk{grid-template-columns:auto 1fr}
+.row.chk input{accent-color:var(--accent);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.btns button{font:inherit;border:1px solid var(--line);background:var(--chip);color:var(--fg);border-radius:6px;padding:6px 12px;cursor:pointer}
+.btns button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btns button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.stage{position:relative;background:var(--stage);min-width:0;overflow:hidden}
+#view{position:absolute;inset:0}
+#view canvas{display:block}
+.inset{position:absolute;left:14px;bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;
+  display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.inset span{font-size:11px;color:var(--muted)}
+.hud{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:14px;background:var(--panel);border:1px solid var(--line);
+  border-radius:8px;padding:10px 12px;display:grid;grid-template-columns:auto auto;gap:4px 14px;font-size:12px;max-width:calc(100% - 28px)}
+.hud b{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+.hud .ok{color:var(--accent)}
+.prog{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;background:var(--panel);border:1px solid var(--line);
+  border-radius:999px;padding:6px 14px;display:flex;gap:10px;align-items:center;width:min(380px,calc(100% - 270px))}
+.prog input{flex:1;accent-color:var(--accent);min-width:0}
+.prog output{font-family:var(--mono);font-size:11.5px;color:var(--muted);width:3.2em;text-align:right}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr;grid-template-rows:60vh auto;height:auto}
+  .stage{height:60vh}
+  .panel{border-right:0;border-top:1px solid var(--line);overflow:visible;padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .prog{width:calc(100% - 28px);bottom:10px}
+  .inset{bottom:62px;left:10px}
+  .hud{top:10px;right:10px}
+}
+.warn{grid-column:1/-1;color:#b45309;font-size:11.5px;line-height:1.45;margin-top:4px}.warn:empty{display:none}
+.btns{flex-wrap:wrap}
+#ed{width:100%;aspect-ratio:1;display:block;touch-action:none;border:1px solid var(--line);border-radius:8px;cursor:crosshair;background:var(--stage);margin:8px 0}
+#editBox select{max-width:100%}
+.card{position:relative}.card[data-ed]::after{content:attr(data-ed);position:absolute;top:4px;right:4px;font-size:9.5px;line-height:1.3;background:var(--accent);color:#fff;border-radius:6px;padding:1px 5px}
+</style>
+
+<div class="app">
+  <aside class="panel" aria-label="조절 패널">
+    <h1>바로모프 패턴 스튜디오</h1>
+    <p class="lede">공기길은 길과 <b>수직인 방향으로만</b> 판을 늘려요. 길의 방향과 굵기만 바꿔서 평평한 판이 어떤 모양이 되는지 봐요. 패턴은 Siéfert 외(Nature Materials 2019)를 따랐어요.</p>
+    <div class="gallery" id="gallery"></div>
+    <h3>선택한 패턴</h3>
+    <div class="expect" id="expect"></div>
+    <div id="editBox" hidden>
+      <canvas id="ed" width="640" height="640" aria-label="공기길 그림판"></canvas>
+      <div class="btns" id="edTools"><button class="primary" data-tool="dir">방향 붓</button><button data-tool="air">공기길 긋기</button><button data-tool="room">공기방 칠하기</button><button data-tool="erase">벽 (지우기)</button><button data-tool="wide">넓히기</button><button data-tool="thin">좁히기</button><button data-tool="dense">촘촘하게</button><button data-tool="sparse">성기게</button><button data-tool="inlet">입구 옮기기</button></div>
+      <div id="edRows"></div>
+      <div class="btns"><button id="edUndo">되돌리기</button><button id="edSave">덮어쓰기 저장</button><button id="edOrig">원래대로</button></div>
+      <div class="btns"><button id="edGhost">지금 모양을 비교 기준으로</button><button id="edGhostX">비교 지우기</button></div>
+      <div class="btns"><select id="edFrom" aria-label="가져올 패턴"></select><button id="edLoad">이 패턴을 가져오기</button><button id="edClear">모두 지우기</button></div>
+      <p class="lede" id="edMsg" style="margin:6px 0 10px" aria-live="polite">어느 패턴이든 이 그림판에서 붓으로 고칠 수 있어요. 고친 패턴은 공기길이 흐름선으로 다시 깔려요.</p>
+    </div>
+    <div class="btns">
+      <button class="primary" id="bIn">부풀리기</button>
+      <button id="bOut">빼기</button>
+      <button id="bSuck">빨기</button>
+      <button id="bDance">춤추기 (빨기 ↔ 부풀리기)</button>
+      <button id="bRe">처음부터</button>
+    </div>
+    <div id="pparams"></div>
+    <h3>판과 재료</h3>
+    <p class="lede" id="outMsg" style="margin:0 0 8px" aria-live="polite"></p>
+    <canvas id="outPrev" hidden style="display:block;margin:0 0 10px;border:1px solid var(--line);border-radius:6px;background:var(--stage)" aria-label="읽은 외형"></canvas>
+    <div class="btns" style="margin:0 0 6px"><select id="outSaved" aria-label="저장한 외형" style="max-width:100%"><option value="">저장한 외형이 없어요</option></select><button id="outDel">지우기</button></div>
+    <div class="btns" style="margin:0 0 10px"><input id="outName" type="text" maxlength="24" placeholder="외형 이름" aria-label="외형 이름" style="flex:1;min-width:90px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)"><button id="outSave">이 외형 저장</button></div>
+    <div id="common"></div>
+    <h3>가시</h3>
+    <div id="needleCtl"></div>
+    <p class="lede" style="margin-top:14px"><b>계산</b> 늘어남 = 0.75 × (압력 ÷ 탄성) × 공기길 비율 × Ψ ÷ (1 − Ψ), Ψ = 공기길 높이 ÷ 전체 두께. 길을 따라서는 늘어나지 않아요. 모양은 판을 실제 두께의 껍질로 보고 풀어요. 늘어남을 맞추려는 힘과, 두께에서 오는 굽힘 강성(탄성 × 두께³ ÷ 9), 판의 무게와 바닥을 함께 넣었어요.<br><b>어림</b> 공기길 막이 솟는 높이 ≈ 0.6 × 반폭 × (압력 × 반폭 ÷ (탄성 × 막 두께))<sup>1/3</sup>. 얇은 막이 더 솟아요. 털 가시는 그 비탈만큼 기울어요. 빨 때 줄어드는 정도는 가정값이에요.<br><b>안 하는 것</b> 접힌 면끼리 닿는 것은 계산하지 않아요. 위아래 두께 차이로 한쪽으로 휘려는 세기는 가정값이에요. <br><b>공기 입구</b> 떨어져 있는 공기길은 가장 가까운 곳끼리 가는 이음길(3 mm)로 자동으로 이어서, 입구 하나에서 모두 닿게 해요. 이음길은 모양 계산에는 넣지 않았어요.</p>
+  </aside>
+  <main class="stage">
+    <div id="view"></div>
+    <div class="hud" aria-live="polite">
+      <span>압력</span><b id="hP">0</b>
+      <span>가장 넓은 길의 늘어남</span><b id="hE">0%</b>
+      <span>가장 넓은 공기방 폭</span><b id="hWd">—</b>
+      <span>가장 많이 솟은 높이</span><b id="hB">0</b>
+      <span>판 전체 높이</span><b id="hZ">0</b>
+      <span>입구에서 가장 먼 공기길</span><b id="hF">—</b>
+      <span>수정 전 → 후 (판 높이)</span><b id="hCmp">—</b>
+      <span>선 가시</span><b id="hStand">0 / 0</b>
+      <div class="warn" id="hWarn"></div>
+    </div>
+    <div class="inset"><span>남색 점 = 공기 입구 · 파랑이 짙을수록 입구에서 가까움 · 주황 = 자동으로 이은 길 · 어두운 선 = 벽</span><canvas id="plan"></canvas></div>
+    <div class="prog"><label for="prog">공기</label><input type="range" id="prog" min="-1" max="1" step="0.001" value="0"><output id="progOut" style="width:5.5em">0%</output></div>
+  </main>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const TAU=2*Math.PI,pct=v=>Math.round(v*100)+'%',clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),sm=t=>t*t*(3-2*t);
+/* ---------- 상태 ---------- */
+const S={pat:'saddle',size:200,sp:9,tool:'dir',brush:16,cw:5,outline:'def',floor:'free',pmax:20,E:70,h:3,et:1.2,eb:2.6,phiMax:0.7,suck:0.5,stiff:0.5,cuts:0,dur:4,period:3,res:30,
+  kb:0.03,needles:true,nmode:'ridge',nsp:8,nlen:14,tilt:20,foot:12,heel:2};
+const psi=()=>S.h/(S.h+S.et+S.eb);
+const EPS_CAP=0.35;const epsOf=phi=>Math.min(EPS_CAP,0.75*(S.pmax/S.E)*phi*psi()/(1-psi()));   // 최대 압력에서 공기길 수직 늘어남
+const epsD=()=>Math.max(1e-4,epsOf(S.phiMax));
+/* ---------- 패턴: f(x,y,G,P) → {dx,dy (공기길 방향), ph (선 위상 mm), phi (공기길 비율)} ---------- */
+const radial=(x,y,G,P)=>{const r=Math.max(1e-6,Math.hypot(x,y));const N=Math.max(6,Math.round(TAU*G.R*0.6/P.sp));return {dx:x/r,dy:y/r,ph:Math.atan2(y,x)*N*P.sp/TAU,r}};
+const azim=(x,y,G,P)=>{const r=Math.max(1e-6,Math.hypot(x,y));return {dx:-y/r,dy:x/r,ph:r-P.sp*Math.atan2(y,x)/TAU,r}};
+const prof=(o,e)=>{o.phi=S.phiMax*clamp(e/epsD(),0,1);return o};
+function kappaFor(R,e){let lo=1e-6,hi=20/R;for(let i=0;i<50;i++){const m=(lo+hi)/2;(Math.sinh(m*R)/(m*R)-1<e)?lo=m:hi=m}return (lo+hi)/2}
+const SURF={
+ peaks:(x,y,R)=>Math.exp(-((x-0.36*R)**2+y*y)/(0.3*R)**2)+0.8*Math.exp(-((x+0.4*R)**2+(y-0.12*R)**2)/(0.26*R)**2),
+ ripple:(x,y,R)=>{const r=Math.hypot(x,y)/R;return 0.5*(1+Math.cos(TAU*r*1.5))*(1-0.5*r)},
+ ray:(x,y,R)=>Math.pow(Math.abs(x)/R,1.6)*(1-0.6*(y/R)**2)+0.35*Math.exp(-((x/(0.16*R))**2))*(1-(y/R)**2),
+ wave:(x,y,R)=>0.5+0.5*Math.sin(TAU*x/(0.9*R))*Math.cos(TAU*y/(1.5*R)),
+ img:(x,y,R)=>HM?hmAt(x,y,R):0};
+const PATTERNS=[
+ {id:'saddle',name:'방사 → 안장',sub:'빨면 사발 (그림 1)',shape:'circle',hint:'saddle',
+  expect:'공기길이 가운데에서 바깥으로 뻗어요. 부풀면 <b>둘레 쪽으로만</b> 늘어나 둘레가 남고, 남는 둘레 때문에 <b>안장</b>(더 세면 물결)이 돼요. 반대로 공기를 빨면 둘레가 줄어 <b>사발</b>이 돼요. 부풀리기와 빨기를 번갈아 하면 날개처럼 퍼덕여요.',params:[],
+  f(x,y,G,P){const o=radial(x,y,G,P);o.phi=S.phiMax;return o}},
+ {id:'cone',name:'동심원 → 원뿔',sub:'그림 4a',shape:'circle',hint:'cone',
+  expect:'공기길이 둥글게 돌아요(한 줄로 이으려고 나선으로 그렸어요). <b>반지름 쪽으로만</b> 늘어나 둘레가 모자라고, 그래서 <b>원뿔</b>로 솟아요. 비탈 각도 = arccos(1 ÷ (1 + 늘어남)).',params:[],
+  f(x,y,G,P){const o=azim(x,y,G,P);o.phi=S.phiMax;return o}},
+ {id:'cap',name:'구면 돔',sub:'동심원 + 굵기 변화 (4b)',shape:'circle',hint:'dome',
+  expect:'동심원 공기길을 <b>바깥으로 갈수록 넓게</b> 해요. 자리마다 비탈이 구처럼 바뀌어, 최대 압력에서 <b>곡률이 일정한 돔</b>이 돼요. 가장자리 비탈이 늘어남 한계로 정해져서 돔은 얕아요.',params:[],
+  f(x,y,G,P){const o=azim(x,y,G,P);const eR=epsD(),Rs=G.R/Math.sqrt(1-1/((1+eR)*(1+eR)));return prof(o,1/Math.sqrt(1-Math.min(0.999,(o.r/Rs)**2))-1)}},
+ {id:'ksaddle',name:'고른 안장',sub:'방사 + 굵기 변화 (4d)',shape:'circle',hint:'saddle',
+  expect:'방사 공기길을 <b>바깥으로 갈수록 넓게</b> 해요. 둘레가 sinh 꼴로 늘어나 <b>곡률이 일정한 안장</b>이 돼요.',params:[],
+  f(x,y,G,P){const o=radial(x,y,G,P);const k=kappaFor(G.R,epsD());return prof(o,o.r<1e-3?0:Math.sinh(k*o.r)/(k*o.r)-1)}},
+ {id:'spiky',name:'가운데 촘촘',sub:'뾰족해짐 (그림 3)',shape:'circle',hint:'cone',
+  expect:'방사 공기길을 <b>가운데에 몰아</b> 넣어요. 가운데만 둘레가 많이 남아서 가운데가 <b>뾰족하게 구겨지며 솟아요</b>. 논문에서 3 Hz로 빠르게 움직인 판이 이 배치예요.',
+  params:[{id:'w',label:'촘촘한 구역 크기',min:0.2,max:0.9,step:0.05,val:0.45,fmt:pct}],
+  f(x,y,G,P){const o=radial(x,y,G,P);return prof(o,epsD()*Math.exp(-((o.r/(P.w*G.R))**2)))}},
+ {id:'rim',inlet:'edge',name:'테두리 띠',sub:'프릴',shape:'circle',hint:'saddle',
+  expect:'테두리에만 방사 공기길이 있어요. 테두리 둘레만 자라서 <b>가장자리가 물결치며 말려요</b>(과성장).',
+  params:[{id:'band',label:'테두리 띠 폭',min:0.1,max:0.8,step:0.05,val:0.3,fmt:pct}],
+  f(x,y,G,P){const o=radial(x,y,G,P);o.phi=o.r<G.R*(1-P.band)?0:S.phiMax;return o}},
+ {id:'spiral',name:'나선 (각도 조절)',sub:'원뿔 ↔ 안장 사이',shape:'circle',hint:'cone',
+  expect:'공기길을 반지름 방향에서 <b>비스듬히</b> 눕혀요. 0°면 방사(안장), 90°면 동심원(원뿔)이고, 그 사이에서는 판이 <b>돌면서</b> 솟거나 물결쳐요. 논문 본문에는 없고, 같은 규칙을 이어 본 거예요.',
+  params:[{id:'beta',label:'반지름에서 눕힌 각도',min:0,max:90,step:1,val:60,unit:'°'}],
+  f(x,y,G,P){const r=Math.max(1e-6,Math.hypot(x,y)),b=P.beta*Math.PI/180,c=Math.cos(b),s=Math.sin(b),rx=x/r,ry=y/r,N=Math.max(6,Math.round(TAU*G.R*0.6/P.sp));
+   const ph=b>1.5?r-P.sp*Math.atan2(y,x)/TAU:(Math.atan2(y,x)-Math.tan(b)*Math.log(r/G.R))*N*P.sp/TAU*c;return {dx:rx*c-ry*s,dy:ry*c+rx*s,ph,phi:S.phiMax,r}}},
+ {id:'flower',name:'안은 동심원, 밖은 방사',sub:'두 구역 섞기',shape:'circle',hint:'cone',
+  expect:'안쪽은 원뿔로 솟고, 바깥 고리는 둘레가 남아 물결쳐요. <b>붙인 부품 없이 한 판에서</b> 몸통과 프릴이 같이 나와요. 칼집을 넣으면 프릴이 갈라져요.',
+  params:[{id:'split',label:'안쪽 구역 크기',min:0.2,max:0.8,step:0.05,val:0.5,fmt:pct}],
+  f(x,y,G,P){const r=Math.hypot(x,y);const o=r<G.R*P.split?azim(x,y,G,P):radial(x,y,G,P);o.phi=S.phiMax;return o}},
+ {id:'twin',name:'쌍봉',sub:'동심원 두 무리',shape:'circle',hint:'seed',
+  expect:'동심원 무리를 <b>둘</b> 나란히 놓아요. 무리마다 원뿔로 솟아서 <b>봉우리 둘</b>과 그 사이 골짜기가 생겨요. 논문에는 없고 같은 규칙을 이어 본 거예요.',
+  params:[{id:'gap',label:'두 중심 사이 거리',min:0.3,max:1.2,step:0.05,val:0.8,fmt:pct}],
+  f(x,y,G,P){const c=G.R*P.gap/2,o=azim(x<0?x+c:x-c,y,G,P);o.phi=S.phiMax;return o}},
+ {id:'eggs',name:'달걀판',sub:'동심원 일곱 무리',shape:'circle',hint:'seed',
+  expect:'동심원 무리를 가운데 하나, 둘레에 여섯 놓아요. 무리마다 솟아서 <b>올록볼록한 혹 일곱 개</b>가 돼요. 복어 살갗의 돌기처럼 판 전체가 우툴두툴해져요.',params:[],
+  f(x,y,G,P){let bx=0,by=0,bd=x*x+y*y;for(let k=0;k<6;k++){const a=k*TAU/6,cx=0.64*G.R*Math.cos(a),cy=0.64*G.R*Math.sin(a),d=(x-cx)**2+(y-cy)**2;if(d<bd){bd=d;bx=cx;by=cy}}const o=azim(x-bx,y-by,G,P);o.phi=S.phiMax;return o}},
+ {id:'inv',name:'안은 방사, 밖은 동심원',sub:'두 구역 뒤집기',shape:'circle',hint:'cone',
+  expect:'「안은 동심원, 밖은 방사」를 뒤집었어요. 바깥 고리는 반지름 쪽으로 자라 <b>비탈진 치마</b>가 되고, 가운데는 둘레가 남아 <b>주름지며 볼록</b>해져요.',
+  params:[{id:'split',label:'안쪽 구역 크기',min:0.2,max:0.8,step:0.05,val:0.45,fmt:pct}],
+  f(x,y,G,P){const r=Math.hypot(x,y);const o=r<G.R*P.split?radial(x,y,G,P):azim(x,y,G,P);o.phi=S.phiMax;return o}},
+ {id:'half',name:'반은 동심원, 반은 방사',sub:'좌우가 다름',shape:'circle',hint:'seed',
+  expect:'왼쪽 절반은 동심원(솟음), 오른쪽 절반은 방사(물결)예요. <b>한쪽은 봉긋하고 한쪽은 펄럭이는</b> 비대칭 모양이 돼요.',params:[],
+  f(x,y,G,P){const o=x<0?azim(x,y,G,P):radial(x,y,G,P);o.phi=S.phiMax;return o}},
+ {id:'leaf',inlet:'edge',name:'잎사귀',sub:'평행 줄 + 굵기 변화',shape:'circle',hint:'saddle',
+  expect:'공기길을 <b>한 방향으로 나란히</b> 놓고 양 끝으로 갈수록 넓혀요. 양옆 가장자리가 가운데보다 길어져서 <b>상추 잎처럼 가장자리가 물결</b>쳐요. 「가운데가 길게」로 바꾸면 가운데가 남아 배처럼 볼록해져요.',
+  params:[{id:'mode',type:'sel',label:'어디를 더 늘릴까',opts:[['edge','양옆 가장자리'],['mid','가운데']],val:'edge'}],
+  f(x,y,G,P){const u=clamp(Math.abs(x)/G.R,0,1),e=P.mode==='mid'?1-u*u:u*u;return prof({dx:1,dy:0,ph:y},epsD()*(0.15+0.85*e))}},
+ {id:'petal',name:'꽃잎',sub:'방사 + 둘레 따라 굵기 변화',shape:'circle',hint:'saddle',
+  expect:'방사 공기길의 굵기를 <b>둘레를 따라 몇 번</b> 굵었다 가늘었다 해요. 굵은 자리마다 둘레가 더 남아서, 물결 수가 <b>꽃잎 수만큼</b> 정해져요. 그냥 방사는 물결 수를 고를 수 없지만 이건 고를 수 있어요.',
+  params:[{id:'n',label:'꽃잎 수',min:2,max:8,step:1,val:5,unit:'장'}],
+  f(x,y,G,P){const o=radial(x,y,G,P),c=Math.cos(P.n*Math.atan2(y,x)/2);return prof(o,epsD()*(0.15+0.85*c*c)*clamp(o.r/(0.25*G.R),0,1))}},
+ {id:'ring',inlet:'edge',name:'고리',sub:'안쪽 둘레를 늘림 (4e)',shape:'annulus',hint:'cone',
+  expect:'가운데가 뚫린 고리예요. <b>안쪽 테두리 쪽을 더 많이</b> 늘려서 안쪽 둘레가 바깥 둘레를 따라가게 하면, 납작한 고리가 <b>원통 쪽으로</b> 서요. 논문의 정확한 배치는 확인하지 못해서 설명에 맞춰 만들었어요.',params:[],
+  f(x,y,G,P){const o=radial(x,y,G,P);return prof(o,epsD()*clamp((G.R-o.r)/(G.R-G.Ri),0,1))}},
+ {id:'helix',inlet:'edge',name:'띠 → 헬리코이드',sub:'가장자리를 더 늘림 (4f)',shape:'strip',ratio:3,kb:0.2,hint:'twist',
+  expect:'띠를 가로지르는 공기길을 <b>가장자리에서 넓게</b> 해요. 가장자리만 길어져서 띠가 <b>나선으로 꼬여요</b>.',params:[],
+  f(x,y,G,P){const eR=epsD(),tau=Math.sqrt((1+eR)*(1+eR)-1)/G.HW;return prof({dx:1,dy:0,ph:y},Math.sqrt(1+(tau*x)**2)-1)}},
+ {id:'contour',inlet:'edge',name:'등고선 따라가기',sub:'원하는 곡면 → 패턴 (4g)',shape:'circle',hint:'seed',
+  expect:'논문의 <b>거꾸로 설계</b>예요. 만들고 싶은 곡면의 <b>등고선을 공기길로</b> 쓰고, 비탈이 급한 곳일수록 공기길을 넓혀요(늘어남 = √(1 + 기울기²) − 1). 빨간 곳은 비탈이 너무 급해 지금 재료로는 못 따라가는 자리예요.',
+  params:[{id:'surf',type:'sel',label:'목표 곡면',opts:[['peaks','봉우리 둘'],['ray','날개 든 가오리'],['ripple','동심 물결'],['wave','엇갈린 물결'],['img','내 그림 (밝을수록 높음)']],val:'peaks'},
+   {id:'A',label:'목표 높이',min:3,max:80,step:1,val:22,unit:' mm'},{id:'file',type:'file',label:'높이 그림'}],
+  f(x,y,G,P){const F=SURF[P.surf]||SURF.peaks,R=G.R,d=R*0.01,A=P.A,h=A*F(x,y,R),gx=A*(F(x+d,y,R)-F(x-d,y,R))/(2*d),gy=A*(F(x,y+d,R)-F(x,y-d,R))/(2*d),g=Math.hypot(gx,gy);
+   const dh=P.sp*A/(0.55*R);if(g<0.02)return {dx:1,dy:0,ph:h*P.sp/dh,phi:0};const need=Math.sqrt(1+g*g)-1,o=prof({dx:-gy/g,dy:gx/g,ph:h*P.sp/dh},need);o.over=need>epsD()*1.02;return o}},
+ {id:'offset',stream:true,name:'외곽 따라가기',sub:'어느 외형에나',shape:'circle',hint:'cone',
+  expect:'공기길이 <b>외곽선과 나란히</b> 안쪽으로 겹겹이 들어가요. 판이 외곽에서 안쪽 방향으로만 자라서 가운데가 솟아요. 원판에서는 동심원과 같아요.',params:[],
+  f(x,y,G,P){const xr=x+(G.cx||0),yr=y+(G.cy||0),g=outGrad(xr,yr,G);return {dx:-g[1],dy:g[0],ph:outDist(xr,yr,G),phi:S.phiMax}}},
+ {id:'normal',stream:true,inlet:'edge',name:'외곽에 수직',sub:'어느 외형에나',shape:'circle',hint:'saddle',
+  expect:'공기길이 <b>외곽선에서 안쪽으로</b> 뻗어요. 판이 외곽선 방향으로만 자라 둘레가 남고, 가장자리가 물결쳐요. 원판에서는 방사와 같아요.',params:[],
+  f(x,y,G,P){if(G.shape==='circle'){const o=radial(x,y,G,P);o.phi=S.phiMax;return o}const g=outGrad(x+(G.cx||0),y+(G.cy||0),G);return {dx:g[0],dy:g[1],ph:0,phi:S.phiMax}}},
+ {id:'draw',inlet:'edge',name:'직접 그리기',sub:'붓으로 공기길을 그림',shape:'circle',hint:'seed',
+  expect:'아래 그림판에서 <b>붓을 긋는 방향이 공기길 방향</b>이 돼요. 넓히기·좁히기로 굵기를 바꾸고, 지우면 공기길 없는 맨 판이 돼요. 공기길은 그 방향을 따라 간격을 맞춰 자동으로 깔려요.',params:[],
+  f(x,y,G,P){return gridField(x,y,G)}},
+];
+const PV={};for(const p of PATTERNS){PV[p.id]={};for(const q of p.params)if(q.val!==undefined)PV[p.id][q.id]=q.val}
+const cur=()=>PATTERNS.find(p=>p.id===S.pat);
+function geomFor(p,size,thumb){if(!thumb&&S.outline==='img'&&OUT){const L=Math.max(OUT.w,OUT.h),W=size*OUT.w/L,H=size*OUT.h/L,k=W/OUT.w;return {shape:'custom',W,H,HW:W/2,HH:H/2,R:OUT.rmax*k,Ri:0,cx:(OUT.ci/OUT.w-0.5)*W,cy:(0.5-OUT.cj/OUT.h)*H,k}}if(p.shape==='strip'){const W=size*0.4,H=W*(p.ratio||3);return {shape:'strip',W,H,HW:W/2,HH:H/2,R:Math.hypot(W,H)/2}}
+  return {shape:p.shape,W:size,H:size,HW:size/2,HH:size/2,R:size/2,Ri:p.shape==='annulus'?size*0.25:0}}
+let G=geomFor(PATTERNS[0],S.size);
+function field(x,y){const p=cur(),P=Object.assign({sp:S.sp},PV[p.id]),o=isGrid(p)?gridField(x,y,G):p.f(x-(G.cx||0),y-(G.cy||0),G,P);if(isGrid(p)&&FM&&FM.W===G.W&&FM.H===G.H){const m=fmAt(x,y);o.phi=m.phi<0.04?0:m.phi;o.iso=m.iso;if(m.ok){o.dx=m.dx;o.dy=m.dy}}o.phi=clamp(o.phi||0,0,isGrid(p)?1:S.phiMax);o.xi=1-o.phi;o.eps=epsOf(o.phi);if(o.wd===undefined)o.wd=o.phi*S.sp;return o}
+/* ---------- 올린 외형 ---------- */
+let OUT=null,outKey='';
+function outDist(x,y,Gg){if(Gg.shape==='custom'){const u=clamp((x+Gg.HW)/Gg.W*OUT.w-0.5,0,OUT.w-1.001),v=clamp((Gg.HH-y)/Gg.H*OUT.h-0.5,0,OUT.h-1.001),i=Math.floor(u),j=Math.floor(v),fx=u-i,fy=v-j,a=OUT.d,k=j*OUT.w+i;return ((a[k]*(1-fx)+a[k+1]*fx)*(1-fy)+(a[k+OUT.w]*(1-fx)+a[k+OUT.w+1]*fx)*fy)*Gg.k}
+  if(Gg.shape==='strip')return Math.min(Gg.HW-Math.abs(x),Gg.HH-Math.abs(y));const r=Math.hypot(x,y);return Gg.Ri?Math.min(Gg.R-r,r-Gg.Ri):Gg.R-r}
+function outGrad(x,y,Gg){const e=Math.max(1.5,Gg.W*0.012),gx=outDist(x+e,y,Gg)-outDist(x-e,y,Gg),gy=outDist(x,y+e,Gg)-outDist(x,y-e,Gg),l=Math.hypot(gx,gy);return l<1e-6?[1,0]:[gx/l,gy/l]}
+/* 그림 파일 → 화소. 주소(blob:)를 거치지 않고 읽어서, 주소가 막힌 환경에서도 열리게 함 */
+async function fileToPixels(f,n0){let src=null;try{if(window.createImageBitmap)src=await createImageBitmap(f)}catch(e){src=null}
+  if(!src)src=await new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=()=>rej(new Error('read'));fr.onload=()=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('decode'));im.src=fr.result};fr.readAsDataURL(f)});
+  const sc=Math.min(n0/src.width,n0/src.height),w0=Math.max(8,Math.round(src.width*sc)),h0=Math.max(8,Math.round(src.height*sc)),c=document.createElement('canvas');c.width=w0;c.height=h0;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(src,0,0,w0,h0);if(src.close)src.close();return {px:x.getImageData(0,0,w0,h0).data,w0,h0}}
+function largest(m0,w0,h0){const N0=w0*h0,lab=new Int32Array(N0).fill(-1);let best=-1,bestN=0,nc=0;const st=[];for(let k0=0;k0<N0;k0++){if(!m0[k0]||lab[k0]>=0)continue;let cnt=0;lab[k0]=nc;st.push(k0);while(st.length){const k=st.pop();cnt++;const i=k%w0,j=(k-i)/w0;if(i>0&&m0[k-1]&&lab[k-1]<0){lab[k-1]=nc;st.push(k-1)}if(i<w0-1&&m0[k+1]&&lab[k+1]<0){lab[k+1]=nc;st.push(k+1)}if(j>0&&m0[k-w0]&&lab[k-w0]<0){lab[k-w0]=nc;st.push(k-w0)}if(j<h0-1&&m0[k+w0]&&lab[k+w0]<0){lab[k+w0]=nc;st.push(k+w0)}}if(cnt>bestN){bestN=cnt;best=nc}nc++}
+  const out=new Uint8Array(N0);if(best>=0)for(let k=0;k<N0;k++)if(lab[k]===best)out[k]=1;return {m:out,n:bestN}}
+async function loadOutline(f){outMsg('그림을 읽는 중이에요…');let P;try{P=await fileToPixels(f,300)}catch(e){outMsg('이 그림 파일을 열지 못했어요. PNG나 JPG로 저장해서 다시 올려 주세요. (아이폰의 HEIC 사진은 안 열릴 수 있어요)');return}
+  const {px,w0,h0}=P,N0=w0*h0;let tr=0;for(let i=0;i<N0;i++)if(px[4*i+3]<128)tr++;const useA=tr>N0*0.02&&tr<N0*0.98;let m0=new Uint8Array(N0),how='';
+  if(useA){for(let i=0;i<N0;i++)m0[i]=px[4*i+3]>=128?1:0;how='투명한 곳을 바깥으로 봤어요'}
+  else{const rs=[],gs=[],bs=[];const add=k=>{rs.push(px[4*k]);gs.push(px[4*k+1]);bs.push(px[4*k+2])};for(let i=0;i<w0;i++){add(i);add((h0-1)*w0+i)}for(let j=0;j<h0;j++){add(j*w0);add(j*w0+w0-1)}const med=a=>{a.sort((p,q)=>p-q);return a[a.length>>1]},br=med(rs),bg=med(gs),bb=med(bs);
+    let thr=60;for(let pass=0;pass<3;pass++){let c=0;for(let i=0;i<N0;i++){const d=Math.hypot(px[4*i]-br,px[4*i+1]-bg,px[4*i+2]-bb);m0[i]=d>thr?1:0;c+=m0[i]}if(c>N0*0.004)break;thr*=0.5}how='가장자리 바탕색과 다른 곳을 판으로 봤어요'}
+  let L=largest(m0,w0,h0);if(L.n<40){outMsg('그림에서 판 모양을 찾지 못했어요. 바탕이 한 가지 색이고 도형이 뚜렷한 그림을 올려 주세요.');drawOutPrev(null);return}
+  // 선으로만 그린 외곽선이면 안쪽을 채움: 그림 테두리에서 번져 들어가 닿지 않는 곳 = 안쪽
+  {const reach=new Uint8Array(N0),st=[];const push=k=>{if(!L.m[k]&&!reach[k]){reach[k]=1;st.push(k)}};for(let i=0;i<w0;i++){push(i);push((h0-1)*w0+i)}for(let j=0;j<h0;j++){push(j*w0);push(j*w0+w0-1)}while(st.length){const k=st.pop(),i=k%w0,j=(k-i)/w0;if(i>0)push(k-1);if(i<w0-1)push(k+1);if(j>0)push(k-w0);if(j<h0-1)push(k+w0)}
+   let fill=0;const fm=new Uint8Array(N0);for(let k=0;k<N0;k++)if(!reach[k]){fm[k]=1;fill++}if(fill>L.n*2.2){L=largest(fm,w0,h0);how='선으로 그린 외곽선으로 보고 안쪽을 채웠어요'}}
+  const lm=L.m;let i0=w0,i1=0,j0=h0,j1=0;for(let k=0;k<N0;k++)if(lm[k]){const i=k%w0,j=(k-i)/w0;if(i<i0)i0=i;if(i>i1)i1=i;if(j<j0)j0=j;if(j>j1)j1=j}
+  const w=i1-i0+3,h=j1-j0+3,m=new Uint8Array(w*h);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(lm[j*w0+i])m[(j-j0+1)*w+(i-i0+1)]=1;
+  applyOutline(m,w,h,how,(f.name||'외형').replace(/\.[a-z0-9]+$/i,'').slice(0,24))}
+/* 안/밖 지도 하나로 외형을 세움: 외곽까지 거리, 무게중심, 가장 먼 반지름 */
+function applyOutline(m,w,h,how,name,savedId){const d=new Float32Array(w*h);let ci=0,cj=0,cn=0;for(let k=0;k<w*h;k++)if(m[k]){d[k]=1e6;const i=k%w,j=(k-i)/w;ci+=i+0.5;cj+=j+0.5;cn++}if(!cn)return;ci/=cn;cj/=cn;
+  for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){const k=j*w+i;if(!m[k])continue;d[k]=Math.min(d[k],d[k-1]+1,d[k-w]+1,d[k-w-1]+1.414,d[k-w+1]+1.414)}
+  for(let j=h-2;j>0;j--)for(let i=w-2;i>0;i--){const k=j*w+i;if(!m[k])continue;d[k]=Math.min(d[k],d[k+1]+1,d[k+w]+1,d[k+w+1]+1.414,d[k+w-1]+1.414)}
+  for(let it=0;it<2;it++){const t=d.slice();for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){const k=j*w+i;if(m[k])d[k]=(t[k]*4+t[k-1]+t[k+1]+t[k-w]+t[k+w])/8}}
+  let rmax=0,dmax=0;for(let k=0;k<w*h;k++)if(m[k]){const i=k%w,j=(k-i)/w,r=Math.hypot(i+0.5-ci,j+0.5-cj);if(r>rmax)rmax=r;if(d[k]>dmax)dmax=d[k]}
+  OUT={w,h,m,d,ci,cj,rmax,id:Date.now(),name:name||'외형',savedId:savedId||null};S.outline='img';const el=document.getElementById('c_outline');if(el)el.value='img';drawOutPrev(OUT);const nm=document.getElementById('outName');if(nm&&!savedId)nm.value=OUT.name;
+  const thin=dmax*S.size/Math.max(w,h);outMsg((savedId?'저장한 외형 「'+OUT.name+'」을 불러왔어요.':'외형을 읽었어요. '+how+'. 아래 작은 그림이 읽은 모양이에요. 이름을 적고 "이 외형 저장"을 누르면 다음에도 쓸 수 있어요.')+(thin<6?' 다만 가장 굵은 곳도 폭이 '+(2*thin).toFixed(0)+' mm쯤이라 너무 가늘어요. 판 크기를 키우거나 더 통통한 외형을 써 보세요.':''));restart()}
+/* 외형 저장: 안/밖 지도를 비트로 묶어 템플릿과 같은 저장소에 넣음 */
+const SOUT=new Map();
+const packBits=m=>{const b=new Uint8Array(Math.ceil(m.length/8));for(let k=0;k<m.length;k++)if(m[k])b[k>>3]|=1<<(k&7);return enc(b)},unpackBits=(t,n)=>{const b=dec(t),m=new Uint8Array(n);for(let k=0;k<n;k++)m[k]=(b[k>>3]>>(k&7))&1;return m};
+function fillOutSel(){const sel=document.getElementById('outSaved');if(!sel)return;sel.innerHTML='';const o0=document.createElement('option');o0.value='';o0.textContent=SOUT.size?'저장한 외형 고르기…':'저장한 외형이 없어요';sel.append(o0);for(const [id,t] of [...SOUT].sort((a,b)=>(b[1].ts||0)-(a[1].ts||0))){const o=document.createElement('option');o.value=id;o.textContent=t.name;sel.append(o)}sel.value=OUT&&OUT.savedId&&SOUT.has(OUT.savedId)?OUT.savedId:''}
+async function saveOutline(){if(!OUT){outMsg('먼저 외형 그림을 올려 주세요.');return}const name=(document.getElementById('outName').value||OUT.name||'외형').trim().slice(0,24)||'외형',id=OUT.savedId||('outline_'+Date.now()),obj={kind:'outline',name,w:OUT.w,h:OUT.h,bits:packBits(OUT.m),ts:Date.now()};
+  try{await store.put(id,obj);SOUT.set(id,obj);OUT.savedId=id;OUT.name=name;fillOutSel();outMsg('외형 「'+name+'」을 '+store.kind+' 저장했어요.')}catch(e){outMsg('외형을 저장하지 못했어요: '+(e&&e.message||'오류'))}}
+async function delOutline(){const sel=document.getElementById('outSaved'),id=sel.value;if(!id){outMsg('지울 외형을 목록에서 고르세요.');return}const nm=SOUT.get(id).name;try{await store.del(id);SOUT.delete(id);if(OUT&&OUT.savedId===id)OUT.savedId=null;fillOutSel();outMsg('저장한 외형 「'+nm+'」을 지웠어요. 지금 화면의 판은 그대로예요.')}catch(e){outMsg('지우지 못했어요.')}}
+function pickOutline(id){const t=SOUT.get(id);if(!t)return;applyOutline(unpackBits(t.bits,t.w*t.h),t.w,t.h,'',t.name,id);document.getElementById('outName').value=t.name;fillOutSel()}
+function drawOutPrev(o){const c=document.getElementById('outPrev');if(!c)return;if(!o){c.hidden=true;return}c.hidden=false;const s2=Math.min(120/o.w,120/o.h);c.width=Math.round(o.w*s2);c.height=Math.round(o.h*s2);const t=document.createElement('canvas');t.width=o.w;t.height=o.h;const x=t.getContext('2d'),im=x.createImageData(o.w,o.h);for(let k=0;k<o.w*o.h;k++){const q=4*k;if(o.m[k]){im.data[q]=70;im.data[q+1]=84;im.data[q+2]=110;im.data[q+3]=255}}x.putImageData(im,0,0);c.getContext('2d').drawImage(t,0,0,c.width,c.height)}
+function outMsg(t){const el=document.getElementById('outMsg');if(el)el.textContent=t}
+/* ---------- 직접 그리기: 방향·굵기 격자와 공기길 선 ---------- */
+const GR={n:48,c:null,s:null,phi:null,sp:null,g:null};const GRS={},INL={},SAVED=new Set(),DIRTY=new Set();const newGrid=()=>{const n=GR.n;return {c:new Float32Array(n*n).fill(1),s:new Float32Array(n*n),phi:new Float32Array(n*n),sp:new Float32Array(n*n).fill(1),man:[],rooms:[]}},bind=g=>{GR.c=g.c;GR.s=g.s;GR.phi=g.phi;GR.sp=g.sp;GR.g=g};const editable=p=>true,isGrid=p=>p.id==='draw'||!!p.stream||!!GRS[p.id];
+function useGrid(pid){let g=GRS[pid];if(!g){g=GRS[pid]=newGrid();bind(g);grImport(pid==='draw'?'flower':pid)}bind(g)}
+function inletOf(){const p=cur(),q=INL[p.id];if(q)return q;if(G.shape==='custom'){if(p.inlet!=='edge'){if(inside(G.cx,G.cy,G))return [G.cx,G.cy];let b=[0,0],bd=1e9;for(let j=0;j<OUT.h;j+=2)for(let i=0;i<OUT.w;i+=2){if(!OUT.m[j*OUT.w+i]||OUT.d[j*OUT.w+i]<3)continue;const x=(i+0.5)/OUT.w*G.W-G.HW,y=G.HH-(j+0.5)/OUT.h*G.H,dd=Math.hypot(x-G.cx,y-G.cy);if(dd<bd){bd=dd;b=[x,y]}}return b}let b=[G.cx,G.cy],bd=1e9;for(let j=0;j<OUT.h;j+=2)for(let i=0;i<OUT.w;i+=2){if(!OUT.m[j*OUT.w+i])continue;const dd=OUT.d[j*OUT.w+i];if(dd<2.5||dd>5)continue;const x=(i+0.5)/OUT.w*G.W-G.HW,y=G.HH-(j+0.5)/OUT.h*G.H,sc=y+Math.abs(x-G.cx)*0.3;if(sc<bd){bd=sc;b=[x,y]}}return b}
+  if(p.inlet==='edge')return G.shape==='strip'?[0,-G.HH*0.97]:[0,-G.R*0.96];return [0,0]}
+function grInit(){bind(newGrid())}
+function grImport(pid){if(!GR.c)grInit();GR.sp.fill(1);GR.g.man.length=0;GR.g.rooms.length=0;const p=PATTERNS.find(q=>q.id===pid),Gg=geomFor(p,S.size),P=Object.assign({sp:S.sp},PV[pid]),n=GR.n,G0=G;G=Gg;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=-Gg.HW+(i+0.5)/n*Gg.W,y=-Gg.HH+(j+0.5)/n*Gg.H,o=p.f(x-(Gg.cx||0),y-(Gg.cy||0),Gg,P),a=Math.atan2(o.dy,o.dx);GR.c[j*n+i]=Math.cos(2*a);GR.s[j*n+i]=Math.sin(2*a);GR.phi[j*n+i]=clamp(o.phi||0,0,S.phiMax)}G=G0}
+function gridField(x,y,Gg){if(!GR.c)grInit();const n=GR.n,u=clamp((x+Gg.HW)/Gg.W*n-0.5,0,n-1.001),v=clamp((y+Gg.HH)/Gg.H*n-0.5,0,n-1.001),i=Math.floor(u),j=Math.floor(v),fx=u-i,fy=v-j,k=j*n+i;
+  const w0=(1-fx)*(1-fy),w1=fx*(1-fy),w2=(1-fx)*fy,w3=fx*fy,c=GR.c[k]*w0+GR.c[k+1]*w1+GR.c[k+n]*w2+GR.c[k+n+1]*w3,s2=GR.s[k]*w0+GR.s[k+1]*w1+GR.s[k+n]*w2+GR.s[k+n+1]*w3,ph=GR.phi[k]*w0+GR.phi[k+1]*w1+GR.phi[k+n]*w2+GR.phi[k+n+1]*w3,m=GR.sp[k]*w0+GR.sp[k+1]*w1+GR.sp[k+n]*w2+GR.sp[k+n+1]*w3,a=0.5*Math.atan2(s2,c),pf=ph<0.05?0:ph;
+  return {dx:Math.cos(a),dy:Math.sin(a),ph:0,phi:pf,m,wd:Math.min(pf,0.92)*S.sp*m}}
+let LINES=[];
+function genLines(){const Gg=G,sp=S.sp,cs=sp*2.3,nx=Math.ceil(Gg.W/cs)+3,hash=new Map();LINES=[];
+  const put=(x,y,id,ix,tx,ty,w)=>{const k=Math.floor((x+Gg.HW)/cs)+nx*Math.floor((y+Gg.HH)/cs);let l=hash.get(k);if(!l){l=[];hash.set(k,l)}l.push([x,y,id,ix,tx,ty,w])};
+  const near=(x,y,dm,id,ix,K,vx,vy)=>{const cx=Math.floor((x+Gg.HW)/cs),cy=Math.floor((y+Gg.HH)/cs);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const l=hash.get(cx+a+nx*(cy+b));if(!l)continue;for(const q of l){if(q[2]===id&&Math.abs(q[3]-ix)<K)continue;const d2=(q[0]-x)**2+(q[1]-y)**2;if(q[2]<=-100&&vx!==undefined){const lim=Math.abs(vx*q[4]+vy*q[5])>0.75?dm:Math.max(0.6,q[6]/2-0.4);if(d2<lim*lim)return true;continue}if(d2<dm*dm)return true}}return false};
+  const man=GR.g?GR.g.man:[];man.forEach((L,k)=>{let c=0;for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1e-6,tx=(b[0]-a[0])/l,ty=(b[1]-a[1])/l,m=Math.max(1,Math.ceil(l/1.5));for(let j=0;j<=m;j++)put(a[0]+(b[0]-a[0])*j/m,a[1]+(b[1]-a[1])*j/m,-100-k,c++,tx,ty,(a[2]+b[2])/2)}});
+  const st0=sp*0.5,ny=Math.floor(Gg.H/(st0*0.866)),nxs=Math.floor(Gg.W/st0);let id=0;
+  for(let j=0;j<ny;j++)for(let i=0;i<nxs;i++){const sx=-Gg.HW+st0*(i+0.5+(j%2?0.25:-0.25)),sy=-Gg.HH+st0*0.866*(j+0.5);if(!inside(sx,sy,Gg))continue;const f0=gridField(sx,sy,Gg);if(!f0.phi||near(sx,sy,sp*f0.m*0.92,-1,0,0))continue;
+    const pts=[[sx,sy,f0.wd]],K=Math.ceil(2.5*sp*f0.m);put(sx,sy,id,0);
+    for(const dir of [1,-1]){let x=sx,y=sy,px=f0.dx*dir,py=f0.dy*dir;for(let st=1;st<1500;st++){const f=gridField(x,y,Gg);if(!f.phi)break;let dx=f.dx,dy=f.dy;if(dx*px+dy*py<0){dx=-dx;dy=-dy}x+=dx;y+=dy;px=dx;py=dy;if(!inside(x,y,Gg)||near(x,y,Math.max(sp*f.m*0.72,f.wd+1.2),id,st*dir,K,dx,dy))break;put(x,y,id,st*dir);if(dir>0)pts.push([x,y,f.wd]);else pts.unshift([x,y,f.wd])}}
+    if(pts.length>sp*1.2)LINES.push(pts);id++}
+  for(const L of man)if(L.length>1)LINES.push(L)}
+/* ---------- 높이 그림 ---------- */
+let HM=null;
+function hmAt(x,y,R){const n=HM.n,u=clamp((x+R)/(2*R)*(n-1),0,n-1.001),v=clamp((R-y)/(2*R)*(n-1),0,n-1.001),i=Math.floor(u),j=Math.floor(v),fx=u-i,fy=v-j,a=HM.d;return (a[j*n+i]*(1-fx)+a[j*n+i+1]*fx)*(1-fy)+(a[(j+1)*n+i]*(1-fx)+a[(j+1)*n+i+1]*fx)*fy}
+async function loadImage(f){let P;try{P=await fileToPixels(f,96)}catch(e){return}const n=96,src=P.px,d0=new Float32Array(n*n);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const si=Math.min(P.w0-1,Math.floor(i/n*P.w0)),sj=Math.min(P.h0-1,Math.floor(j/n*P.h0)),o=4*(sj*P.w0+si);d0[j*n+i]=(src[o]*0.3+src[o+1]*0.59+src[o+2]*0.11)/255}let d=d0;
+  for(let it=0;it<6;it++){const t=new Float32Array(n*n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){let s2=0,k=0;for(let b=-2;b<=2;b++)for(let a=-2;a<=2;a++){const ii=i+a,jj=j+b;if(ii>=0&&jj>=0&&ii<n&&jj<n){s2+=d[jj*n+ii];k++}}t[j*n+i]=s2/k}d=t}
+  HM={n,d};PV.contour.surf='img';const el=document.getElementById('c_contour_surf');if(el)el.value='img';drawThumbs();restart()}
+function makeRow(box,c,get,set,onChange){
+  const row=document.createElement('div');row.className='row'+(c.type==='chk'?' chk':'');const id='c_'+(c.key||c.id);let inp;
+  if(c.type==='sel'){row.innerHTML=`<label for="${id}">${c.label}</label>`;inp=document.createElement('select');inp.id=id;
+    for(const [v,t] of c.opts){const o=document.createElement('option');o.value=v;o.textContent=t;inp.append(o)}inp.value=get();row.append(inp);
+    inp.oninput=()=>{set(inp.value);onChange&&onChange()}}
+  else if(c.type==='chk'){inp=document.createElement('input');inp.type='checkbox';inp.id=id;inp.checked=get();row.append(inp);
+    const l=document.createElement('label');l.htmlFor=id;l.textContent=c.label;row.append(l);inp.oninput=()=>{set(inp.checked);onChange&&onChange()}}
+  else if(c.type==='file'){row.innerHTML=`<label for="${id}">${c.label}</label>`;inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.id=id;row.append(inp);
+    inp.onchange=()=>{const f=inp.files&&inp.files[0];if(f)(c.onFile||loadImage)(f)}}
+  else{row.innerHTML=`<label for="${id}">${c.label}</label><output></output>`;const out=row.querySelector('output');
+    inp=document.createElement('input');inp.type='range';inp.id=id;inp.min=c.min;inp.max=c.max;inp.step=c.step;inp.value=get();row.append(inp);
+    const show=()=>{const v=get();out.textContent=c.fmt?c.fmt(v):(c.step<1?(+v).toFixed(c.step<0.1?2:1):v)+(c.unit||'')};show();
+    inp.oninput=()=>{set(parseFloat(inp.value));show();onChange&&onChange()};inp.addEventListener('sync',show)}
+  if(c.hint){const h=document.createElement('span');h.className='hint';h.textContent=c.hint;row.append(h)}
+  box.append(row);return row;
+}
+
+const restart=()=>{needRebuild=true};
+const fx1=v=>(+v).toFixed(1)+' mm';
+const COMMON=[
+ {id:'outline',type:'sel',label:'외형',opts:[['def','패턴 기본 (원판 · 띠 · 고리)'],['img','올린 그림']],re:true},
+ {id:'ofile',type:'file',label:'외형 그림 올리기',onFile:f=>loadOutline(f),hint:'밝은 바탕에 검은 실루엣, 또는 투명 배경 그림. 가장 큰 덩어리 하나를 판으로 써요'},
+ {id:'size',label:'판 크기 (가장 긴 변)',min:80,max:400,step:10,unit:' mm',re:true},
+ {id:'cuts',type:'sel',label:'칼집 (원판)',opts:[['0','없음'],['3','3개'],['6','6개']],re:true,hint:'바깥에서 안쪽 35%까지 가르면 조각마다 따로 휘어요 (논문 영상 8)'},
+ {id:'sp',label:'공기길 간격',min:3,max:16,step:0.5,unit:' mm',re:true},
+ {id:'phiMax',label:'공기길 비율 (가장 넓은 곳)',min:0.3,max:0.85,step:0.01,fmt:pct,re:true,hint:'공기길 폭 ÷ (공기길 폭 + 벽 폭)'},
+ {id:'pmax',label:'최대 압력',min:5,max:40,step:1,unit:' kPa',re:true},
+ {id:'suck',label:'빨 때 줄어드는 정도',min:0,max:1,step:0.05,fmt:pct,hint:'부풀 때 늘어남에 대한 비율. 가정값이에요'},
+ {id:'E',label:'실리콘 탄성',min:40,max:300,step:5,unit:' kPa',re:true,hint:'Ecoflex 00-30은 약 70. 논문 재료는 더 단단해요'},
+ {id:'h',label:'공기길 높이',min:1,max:6,step:0.1,fmt:fx1,re:true},
+ {id:'et',label:'윗막 두께',min:0.6,max:4,step:0.1,fmt:fx1,re:true},
+ {id:'eb',label:'밑판 두께',min:0.6,max:4,step:0.1,fmt:fx1,re:true,hint:'윗막과 같으면 논문처럼 대칭이라 위아래 어느 쪽으로도 휠 수 있어요. 다르면 얇은 쪽이 볼록해져요'},
+ {id:'floor',type:'sel',label:'놓는 곳',opts:[['free','무게 없이 (패턴이 만들려는 모양)'],['floor','바닥에 놓기 (무게 있음)']],re:true,hint:'바닥에 놓으면 판의 무게가 들어가요. 무른 실리콘은 무거워서 덜 일어나요'},
+ {id:'stiff',label:'판 뻣뻣함 보정',min:0.1,max:1.5,step:0.05,fmt:v=>'×'+(v*2).toFixed(1),hint:'×1.0이 두께와 탄성에서 계산한 값이에요. 시험편과 다르면 여기서 맞춰요'},
+ {id:'dur',label:'부푸는 시간',min:1,max:12,step:0.5,unit:' 초'},
+ {id:'period',label:'춤추기 한 번',min:0.6,max:8,step:0.2,unit:' 초'},
+ {id:'res',label:'메쉬 촘촘함',min:16,max:44,step:2,re:true},
+];
+S.clear=false;S.bstr=2;
+const NCTL=[
+ {id:'clear',type:'chk',label:'속이 비쳐 보이게 (공기방 보기)'},
+ {id:'needles',type:'chk',label:'가시 보이기'},
+ {id:'nmode',type:'sel',label:'가시가 서는 방식',opts:[['ridge','공기길 비탈 (털 같은 가시)'],['lever','Y 지레 (늘어남으로 섬)']],re:'n'},
+ {id:'nsp',label:'가시 간격',min:5,max:30,step:1,unit:' mm',re:'n'},
+ {id:'nlen',label:'가시 길이',min:4,max:40,step:1,unit:' mm'},
+ {id:'tilt',label:'눕혀 심은 각도',min:5,max:60,step:1,unit:'°',hint:'몰드 구멍을 이만큼 눕혀 파요. 공기길 가운데 쪽을 보게 심어요'},
+ {id:'foot',label:'Y 지레: 앞발–뒷발',min:6,max:30,step:1,unit:' mm',re:'n'},
+ {id:'heel',label:'Y 지레: 뒤꿈치',min:1,max:5,step:0.5,unit:' mm'},
+];
+for(const c of COMMON)makeRow(document.getElementById('common'),c,()=>c.id==='cuts'?String(S.cuts):S[c.id],v=>{S[c.id]=c.id==='cuts'?+v:v},()=>{if(c.re){drawThumbs();restart()}});
+for(const c of NCTL)makeRow(document.getElementById('needleCtl'),c,()=>S[c.id],v=>{S[c.id]=v},()=>{if(c.re)needNeedles=true});
+function showParams(){const box=document.getElementById('pparams');box.innerHTML='';const p=cur();document.getElementById('expect').innerHTML=`<div>${p.expect}</div>`;
+  for(const q of p.params)makeRow(box,Object.assign({key:p.id+'_'+q.id},q),()=>PV[p.id][q.id],v=>{PV[p.id][q.id]=v},()=>{if(q.type!=='file'){drawThumbs();restart()}})}
+const gal=document.getElementById('gallery');
+function isDark(){const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)}
+function inside(x,y,Gg){if(Gg.shape==='custom'){const i=Math.floor((x+Gg.HW)/Gg.W*OUT.w),j=Math.floor((Gg.HH-y)/Gg.H*OUT.h);return i>=0&&j>=0&&i<OUT.w&&j<OUT.h&&OUT.m[j*OUT.w+i]===1}if(Gg.shape==='strip')return true;const r2=x*x+y*y;return r2<=Gg.R*Gg.R&&r2>=Gg.Ri*Gg.Ri}
+function drawPatternTo(ctx,w,h,p,Gg,full){const P=Object.assign({sp:S.sp},PV[p.id]);const img=ctx.createImageData(w,h),d=img.data,dk=isDark();
+  const base=full?[236,238,242]:(dk?[226,230,238]:[250,251,253]),wall=full?[150,160,176]:(dk?[70,80,98]:[120,132,150]),bad=[214,96,80];const spDraw=full?S.sp:Math.max(S.sp,Gg.W/11);const G0=G;G=Gg;
+  for(let py=0;py<h;py++)for(let px=0;px<w;px++){const x=-Gg.HW+(px+0.5)/w*Gg.W,y=Gg.HH-(py+0.5)/h*Gg.H,o=4*(py*w+px);if(!inside(x,y,Gg)){d[o+3]=0;continue}
+    const f=p.f(x,y,Gg,Object.assign({},P,{sp:spDraw}));const phi=clamp(f.phi||0,0,S.phiMax),xi=Math.max(full?0.1:0.2,1-phi),fr=((f.ph/spDraw)%1+1)%1,t=phi<0.02?1:(fr<xi?1:0),c=f.over&&!t?bad:base;
+    d[o]=c[0]+(wall[0]-c[0])*t;d[o+1]=c[1]+(wall[1]-c[1])*t;d[o+2]=c[2]+(wall[2]-c[2])*t;d[o+3]=255}
+  G=G0;ctx.putImageData(img,0,0)}
+const thumbs={};
+function drawThumbs(){for(const p of PATTERNS){const c=thumbs[p.id];if(!c)continue;const Gg=geomFor(p,160,true),w=96,h=96;c.width=w;c.height=h;const ctx=c.getContext('2d');ctx.clearRect(0,0,w,h);const tmp=document.createElement('canvas'),ar=Gg.H/Gg.W,tw=ar>1?Math.round(h/ar):w,th=ar>1?h:Math.round(w*ar);
+  tmp.width=tw;tmp.height=th;drawPatternTo(tmp.getContext('2d'),tw,th,p,Gg,false);ctx.drawImage(tmp,(w-tw)/2,(h-th)/2)}}
+for(const p of PATTERNS){const b=document.createElement('button');b.className='card';b.id='pat_'+p.id;const c=document.createElement('canvas');thumbs[p.id]=c;b.append(c);b.insertAdjacentHTML('beforeend',`<b>${p.name}</b><span>${p.sub}</span>`);b.onclick=()=>selectPattern(p.id);gal.append(b)}
+function selectPattern(id){S.pat=id;document.getElementById('editBox').hidden=!editable(PATTERNS.find(p=>p.id===id));UNDO.length=0;gal.querySelectorAll('.card').forEach(b=>b.classList.toggle('on',b.id==='pat_'+id));showParams();restart()}
+const view=document.getElementById('view');
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));view.append(renderer.domElement);
+const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(35,1,1,5000);cam.up.set(0,0,1);
+const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x6b625a,1.1));
+const sun=new THREE.DirectionalLight(0xffffff,2.0);sun.position.set(-1.2,0.9,0.7);scene.add(sun);
+const rim=new THREE.DirectionalLight(0xffe2c8,0.6);rim.position.set(1,-0.4,-0.8);scene.add(rim);
+function themeBg(){const cs=getComputedStyle(document.documentElement);scene.background=new THREE.Color(cs.getPropertyValue('--stage').trim()||'#e7e4e0');drawThumbs()}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeBg);
+new MutationObserver(themeBg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+function resize(){const r=view.getBoundingClientRect();renderer.setSize(r.width,r.height,false);renderer.domElement.style.width=r.width+'px';renderer.domElement.style.height=r.height+'px';cam.aspect=r.width/Math.max(1,r.height);cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(view);
+const texCanvas=document.createElement('canvas');const tex=new THREE.CanvasTexture(texCanvas);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+const mat=new THREE.MeshStandardMaterial({map:tex,roughness:0.62,metalness:0,side:THREE.DoubleSide});
+let meshObj=null;
+const needleGeo=new THREE.ConeGeometry(0.5,1,7);needleGeo.translate(0,0.5,0);
+const needleMat=new THREE.MeshStandardMaterial({color:0xfff6e6,roughness:0.35,emissive:0x5a4a38});
+let needleObj=null;
+
+
+let M=null;
+function applyCuts(P,T,nc,r0){if(!nc)return;const n0=P.length/2;for(let c=0;c<nc;c++){const ac=TAU*c/nc,dup=new Map();
+  for(let v=1;v<n0;v++){const x=P[2*v],y=P[2*v+1],r=Math.hypot(x,y);if(r<r0)continue;let da=Math.atan2(y,x)-ac;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)*r<1e-3){dup.set(v,P.length/2);P.push(x,y)}}
+  for(let t=0;t<T.length;t+=3){const a=T[t],b=T[t+1],d=T[t+2];if(!dup.has(a)&&!dup.has(b)&&!dup.has(d))continue;const cx=(P[2*a]+P[2*b]+P[2*d])/3,cy=(P[2*a+1]+P[2*b+1]+P[2*d+1])/3;let da=Math.atan2(cy,cx)-ac;da=Math.atan2(Math.sin(da),Math.cos(da));
+   if(da>0)for(let e=0;e<3;e++)if(dup.has(T[t+e]))T[t+e]=dup.get(T[t+e])}}}
+function buildMesh(){G=geomFor(cur(),S.size);if(M)M.H=null;const P=[],T=[];
+  if(G.shape==='custom'){const Nl=Math.round(S.res*1.15),L=Math.max(G.W,G.H),Nx=Math.max(6,Math.round(Nl*G.W/L)),Ny=Math.max(6,Math.round(Nl*G.H/L)),idx=(i,j)=>j*(Nx+1)+i,Q=[],U=[];for(let j=0;j<=Ny;j++)for(let i=0;i<=Nx;i++)Q.push(-G.HW+G.W*i/Nx,-G.HH+G.H*j/Ny);
+    for(let j=0;j<Ny;j++)for(let i=0;i<Nx;i++){const a=idx(i,j),b=idx(i+1,j),c=idx(i,j+1),d=idx(i+1,j+1);if((i+j)%2===0)U.push(a,b,d,a,d,c);else U.push(a,b,c,b,d,c)}
+    const map=new Map();for(let t=0;t<U.length;t+=3){const cx=(Q[2*U[t]]+Q[2*U[t+1]]+Q[2*U[t+2]])/3,cy=(Q[2*U[t]+1]+Q[2*U[t+1]+1]+Q[2*U[t+2]+1])/3;if(!inside(cx,cy,G)&&!inside(Q[2*U[t]],Q[2*U[t]+1],G)&&!inside(Q[2*U[t+1]],Q[2*U[t+1]+1],G)&&!inside(Q[2*U[t+2]],Q[2*U[t+2]+1],G))continue;for(let e=0;e<3;e++){const v=U[t+e];let q=map.get(v);if(q===undefined){q=P.length/2;map.set(v,q);P.push(Q[2*v],Q[2*v+1])}T.push(q)}}
+  }else if(G.shape!=='strip'){const Nr=Math.round(S.res/2),k0=G.Ri?Math.max(2,Math.round(Nr*G.Ri/G.R)):1;let prev;if(G.Ri)prev=null;else{P.push(0,0);prev=[0]}
+    for(let k=k0;k<=Nr;k++){const n=6*k,r=G.R*k/Nr,ring=[];for(let m=0;m<n;m++){const a=TAU*m/n;ring.push(P.length/2);P.push(r*Math.cos(a),r*Math.sin(a))}
+      if(prev){if(prev.length===1){for(let m=0;m<n;m++)T.push(0,ring[m],ring[(m+1)%n])}else{const n1=prev.length;let i=0,j=0;while(i<n1||j<n){const ti=(i+1)/n1,tj=(j+1)/n;
+        if(j<n&&(i>=n1||tj<=ti)){T.push(prev[i%n1],ring[j%n],ring[(j+1)%n]);j++}else{T.push(prev[i%n1],ring[j%n],prev[(i+1)%n1]);i++}}}}
+      prev=ring}
+    if(G.shape==='circle')applyCuts(P,T,S.cuts,G.R*0.35);
+  }else{const Nx=Math.max(6,Math.round(S.res*0.45)),Ny=Math.round(Nx*G.H/G.W),idx=(i,j)=>j*(Nx+1)+i;for(let j=0;j<=Ny;j++)for(let i=0;i<=Nx;i++)P.push(-G.HW+G.W*i/Nx,-G.HH+G.H*j/Ny);
+    for(let j=0;j<Ny;j++)for(let i=0;i<Nx;i++){const a=idx(i,j),b=idx(i+1,j),c=idx(i,j+1),d=idx(i+1,j+1);if((i+j)%2===0)T.push(a,b,d,a,d,c);else T.push(a,b,c,b,d,c)}}
+  const n=P.length/2,X0=new Float64Array(P),tris=new Uint32Array(T);
+  const em=new Set(),E=[],opp=new Map();
+  for(let t=0;t<tris.length;t+=3)for(let e=0;e<3;e++){const a=tris[t+e],b=tris[t+(e+1)%3],c=tris[t+(e+2)%3];const k=a<b?a*n+b:b*n+a;
+    if(!em.has(k)){em.add(k);E.push(Math.min(a,b),Math.max(a,b))}const l=opp.get(k);if(l)l.push(c);else opp.set(k,[c])}
+  const VE=[];for(const l of opp.values())if(l.length===2)VE.push(l[0],l[1]);
+  const deg=new Uint32Array(n+1);for(const v of E)deg[v+1]++;for(let i=0;i<n;i++)deg[i+1]+=deg[i];
+  const nb=new Uint32Array(E.length);const fill=deg.slice(0,n);for(let k=0;k<E.length;k+=2){nb[fill[E[k]]++]=E[k+1];nb[fill[E[k+1]]++]=E[k]}
+  let L=0;for(let k=0;k<E.length;k+=2)L+=Math.hypot(X0[2*E[k]]-X0[2*E[k+1]],X0[2*E[k]+1]-X0[2*E[k+1]+1]);L/=E.length/2;
+  const mk=(A)=>{const m=A.length/2;return {A:new Uint32Array(A),m,D:new Float32Array(m),N:new Float32Array(m),TP:new Float32Array(m),TQ:new Float32Array(m),Sx:new Float32Array(m),tgt:new Float32Array(m)}};
+  M={n,X0,tris,ell:L,nbS:deg,nb,C:[mk(E),mk(VE)],pos:new Float32Array(3*n),prev:new Float32Array(3*n),inv:new Float32Array(n).fill(1),
+     nrm:new Float32Array(3*n),tmp:new Float32Array(n),vS:new Float32Array(n),vA:new Float32Array(n),pinPos:new Float32Array(3*n)};
+  const Gd=24;M.Gd=Gd;M.bk=Array.from({length:Gd*Gd},()=>[]);
+  M.gx=x=>clamp(Math.floor((x+G.HW)/G.W*Gd),0,Gd-1);M.gy=y=>clamp(Math.floor((y+G.HH)/G.H*Gd),0,Gd-1);
+  for(let t=0;t<tris.length;t+=3){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let e=0;e<3;e++){const v=tris[t+e];x0=Math.min(x0,X0[2*v]);x1=Math.max(x1,X0[2*v]);y0=Math.min(y0,X0[2*v+1]);y1=Math.max(y1,X0[2*v+1])}
+    for(let a=M.gx(x0);a<=M.gx(x1);a++)for(let b=M.gy(y0);b<=M.gy(y1);b++)M.bk[b*Gd+a].push(t)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(M.pos,3));
+  const uv=new Float32Array(2*n);for(let i=0;i<n;i++){uv[2*i]=(X0[2*i]+G.HW)/G.W;uv[2*i+1]=(X0[2*i+1]+G.HH)/G.H}
+  geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setAttribute('normal',new THREE.BufferAttribute(M.nrm,3));geo.setIndex(new THREE.BufferAttribute(tris,1));
+  if(meshObj){scene.remove(meshObj);meshObj.geometry.dispose()}meshObj=new THREE.Mesh(geo,mat);scene.add(meshObj);
+}
+
+/* ---------- 껍질 자료: 접힘선(삼각형 두 장이 만나는 변), 꼭짓점 넓이 ---------- */
+function buildShell(){const {n,X0,tris}=M,area=new Float32Array(n),em=new Map(),Hi=[],Hg=[],Hh=[];
+  for(let t=0;t<tris.length;t+=3){let a=tris[t],b=tris[t+1],c=tris[t+2];const ar=0.5*((X0[2*b]-X0[2*a])*(X0[2*c+1]-X0[2*a+1])-(X0[2*c]-X0[2*a])*(X0[2*b+1]-X0[2*a+1]));if(ar<0){const q=b;b=c;c=q}const A=Math.abs(ar);area[a]+=A/3;area[b]+=A/3;area[c]+=A/3;
+    for(const [p,q,r] of [[a,b,c],[b,c,a],[c,a,b]]){const key=p<q?p*n+q:q*n+p,rec=em.get(key);if(!rec)em.set(key,{p,q,l:r,A});else if(!rec.used){rec.used=1;const e2=(X0[2*rec.p]-X0[2*rec.q])**2+(X0[2*rec.p+1]-X0[2*rec.q+1])**2,As=rec.A+A;if(As<1e-9)continue;Hi.push(rec.l,r,rec.p,rec.q);Hg.push(3*e2/(4*As));Hh.push(2*As/(3*Math.sqrt(e2)))}}}
+  M.area=area;M.wv=new Float32Array(n);M.fz=new Float32Array(n);{const R=Math.max(G.W,G.H)/2;for(let i=0;i<n;i++){const x=X0[2*i],y=X0[2*i+1],hz=hintZ(x,y)/(R*0.05);M.fz[i]=0.6*(1+Math.sin(x/19+0.7)*Math.cos(y/23-0.3))+1.2*Math.max(0,hz)}}M.H={i:new Uint32Array(Hi),m:Hg.length,kg:new Float32Array(Hg),he:new Float32Array(Hh),wd:new Float32Array(Hg.length)}}
+function computeField(){const {X0,n}=M,eD=epsD();if(!M.H)buildShell();
+  {const H=M.H;for(let k=0;k<H.m;k++){const a=H.i[4*k+2],b=H.i[4*k+3],ex=X0[2*b]-X0[2*a],ey=X0[2*b+1]-X0[2*a+1],l=Math.hypot(ex,ey)||1,f=field((X0[2*a]+X0[2*b])/2,(X0[2*a+1]+X0[2*b+1])/2),c=(ex*f.dx+ey*f.dy)/l;H.wd[k]=f.eps/eD*(c*c+(f.iso||0)*(1-c*c))}}
+  for(const C of M.C)for(let k=0;k<C.m;k++){const a=C.A[2*k],b=C.A[2*k+1],mx=(X0[2*a]+X0[2*b])/2,my=(X0[2*a+1]+X0[2*b+1])/2,ex=X0[2*b]-X0[2*a],ey=X0[2*b+1]-X0[2*a+1],f=field(mx,my);
+    C.D[k]=ex*f.dx+ey*f.dy;C.N[k]=-ex*f.dy+ey*f.dx;C.TP[k]=1+f.eps;C.TQ[k]=1+f.eps*(f.iso||0)}
+  let over=0;for(let i=0;i<n;i++){const f=field(X0[2*i],X0[2*i+1]);M.vA[i]=f.eps/eD;if(f.over)over++}M.over=over/n}
+let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647-0.5};
+function hintZ(x,y){const kind=cur().hint,R=G.R,A=R*0.05,r=Math.hypot(x,y)/R;if(cur().id==='contour'){const P=PV.contour;return 0.5*P.A*(SURF[P.surf]||SURF.peaks)(x,y,R)}switch(kind){case 'cone':return A*(1-r);case 'dome':return A*(1-r*r);case 'saddle':return A*(x*x-y*y)/(R*R);case 'twist':return A*8*x*y/(G.W*G.H)}return 0}
+function resetFlat(){const {n,X0,pos,prev}=M;seed=7;for(let i=0;i<n;i++){const x=X0[2*i],y=X0[2*i+1];pos[3*i]=x;pos[3*i+1]=y;const hz=hintZ(x,y)*0.25+rnd()*M.ell*0.01;pos[3*i+2]=S.floor==='floor'?M.fz[i]+Math.abs(rnd())*0.02:hz}prev.set(pos);M.inv.fill(1)}
+let floorObj=null;function placeFloor(){if(!floorObj){floorObj=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshStandardMaterial({color:0xd9d4cc,roughness:1}));scene.add(floorObj)}const R=Math.max(G.W,G.H)*0.85;floorObj.scale.set(R,R,1);floorObj.position.set(0,0,-(S.h+S.et+S.eb)/2-wOfSafe());floorObj.visible=S.floor==='floor'}
+const wOfSafe=()=>0.6;
+function frameCamera(){const D=Math.max(G.W,G.H);cam.near=D/100;cam.far=D*20;cam.updateProjectionMatrix();cam.position.set(D*0.45,-D*1.75,D*1.05);ctl.target.set(0,0,D*0.05);ctl.update()}
+let BM=null;
+/* 공기길·공기방 지도 → 자리마다 "그곳 공기방의 반폭"을 구함(벽까지 거리 + 가장 큰 안쪽 원). 넓은 방일수록 같은 압력에서 먼저, 더 크게 부풀어요. */
+let FM=null;
+/* 그린 그대로 적용: 실제로 그려진 공기길·공기방 그림에서 자리마다 "공기가 차지하는 비율"과 "공기길 방향", "방향이 얼마나 뚜렷한지"를 재요. 수정한 패턴은 이 지도대로 자라요. */
+function fieldMap(B,d,cw,ch){const cell=2.5,nx=Math.max(8,Math.ceil(G.W/cell)),ny=Math.max(8,Math.ceil(G.H/cell)),N=nx*ny,on=new Float32Array(N),ins=new Float32Array(N),jd=new Float32Array(N),jo=new Float32Array(N),jt=new Float32Array(N),st=3;
+  for(let py=0;py<ch;py++){const cj=Math.min(ny-1,Math.floor(py/ch*ny));for(let px=0;px<cw;px++){const k=py*cw+px;if(!d[4*k+3])continue;const c=cj*nx+Math.min(nx-1,Math.floor(px/cw*nx));ins[c]++;if(B[k])on[c]++;
+    if(px<st||py<st||px>=cw-st||py>=ch-st)continue;if(!d[4*(k-st)+3]||!d[4*(k+st)+3]||!d[4*(k-st*cw)+3]||!d[4*(k+st*cw)+3])continue;const gx=(B[k+st]?1:0)-(B[k-st]?1:0),gy=(B[k-st*cw]?1:0)-(B[k+st*cw]?1:0);if(!gx&&!gy)continue;jd[c]+=gx*gx-gy*gy;jo[c]+=2*gx*gy;jt[c]+=gx*gx+gy*gy}}
+  const r=Math.max(2,Math.round(S.sp*0.7/cell)),tmp=new Float32Array(N);
+  const blur=a=>{for(let pass=0;pass<2;pass++){for(let j=0;j<ny;j++){let acc=0;for(let i=-r;i<=r;i++)acc+=a[j*nx+clamp(i,0,nx-1)];for(let i=0;i<nx;i++){tmp[j*nx+i]=acc;acc+=a[j*nx+clamp(i+r+1,0,nx-1)]-a[j*nx+clamp(i-r,0,nx-1)]}}
+    for(let i=0;i<nx;i++){let acc=0;for(let j=-r;j<=r;j++)acc+=tmp[clamp(j,0,ny-1)*nx+i];for(let j=0;j<ny;j++){a[j*nx+i]=acc;acc+=tmp[clamp(j+r+1,0,ny-1)*nx+i]-tmp[clamp(j-r,0,ny-1)*nx+i]}}}};
+  const raw=on.slice(),rin=ins.slice();[on,ins,jd,jo,jt].forEach(blur);const pix=(cw/nx)*(ch/ny);
+  FM={nx,ny,W:G.W,H:G.H,on,ins,jd,jo,jt,pix}}
+function fmAt(x,y){const F=FM,u=clamp((x+F.W/2)/F.W*F.nx-0.5,0,F.nx-1.001),v=clamp((F.H/2-y)/F.H*F.ny-0.5,0,F.ny-1.001),i=Math.floor(u),j=Math.floor(v),fx=u-i,fy=v-j,k=j*F.nx+i,w0=(1-fx)*(1-fy),w1=fx*(1-fy),w2=(1-fx)*fy,w3=fx*fy,
+  g=a=>a[k]*w0+a[k+1]*w1+a[k+F.nx]*w2+a[k+F.nx+1]*w3,I=g(F.ins),phi=I>1e-6?clamp(g(F.on)/I,0,1):0,a=g(F.jd),b=g(F.jo),t=g(F.jt),coh=t>1e-6?Math.min(1,Math.hypot(a,b)/t):0,strong=t>I*0.004,ang=0.5*Math.atan2(-b,-a);
+  return {phi,ok:strong&&coh>0.15,dx:Math.cos(ang),dy:Math.sin(ang),iso:strong?clamp((0.75-coh)/0.5,0,1):1}}
+function drawTexture(){const longPx=1000,ar=G.H/G.W;let cw,ch;if(ar>=1){ch=longPx;cw=Math.max(256,Math.round(longPx/ar))}else{cw=longPx;ch=Math.max(256,Math.round(longPx*ar))}texCanvas.width=cw;texCanvas.height=ch;
+  const ctx=texCanvas.getContext('2d',{willReadFrequently:true}),B=new Uint8Array(cw*ch),p=cur(),base=[240,243,247],wall=[168,178,194],bad=[226,120,104];let im,d;
+  if(isGrid(p)){const sc=cw/G.W;ctx.fillStyle='#000';ctx.fillRect(0,0,cw,ch);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#fff';ctx.fillStyle='#fff';
+    for(const L of LINES)for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i];ctx.lineWidth=Math.max(1,(a[2]+b[2])/2*sc);ctx.beginPath();ctx.moveTo((a[0]+G.HW)*sc,(G.HH-a[1])*sc);ctx.lineTo((b[0]+G.HW)*sc,(G.HH-b[1])*sc);ctx.stroke()}
+    for(const q of GR.g.rooms){ctx.beginPath();ctx.arc((q[0]+G.HW)*sc,(G.HH-q[1])*sc,q[2]*sc,0,TAU);ctx.fill()}
+    im=ctx.getImageData(0,0,cw,ch);d=im.data;for(let py=0;py<ch;py++)for(let px=0;px<cw;px++){const o=4*(py*cw+px),x=-G.HW+(px+0.5)/cw*G.W,y=G.HH-(py+0.5)/ch*G.H;if(!inside(x,y,G)){d[o+3]=0;continue}const on=d[o]>=128;if(on)B[py*cw+px]=1;const c=on?base:wall;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255}}
+  else{const P=Object.assign({sp:S.sp},PV[p.id]);im=ctx.createImageData(cw,ch);d=im.data;for(let py=0;py<ch;py++)for(let px=0;px<cw;px++){const o=4*(py*cw+px),x=-G.HW+(px+0.5)/cw*G.W,y=G.HH-(py+0.5)/ch*G.H;if(!inside(x,y,G)){d[o+3]=0;continue}
+      const f=p.f(x-(G.cx||0),y-(G.cy||0),G,P),phi=clamp(f.phi||0,0,S.phiMax),xi=1-phi,fr=((f.ph/S.sp)%1+1)%1,on=phi>=0.12&&fr>=xi;if(on)B[py*cw+px]=1;const c=on?(f.over?bad:base):wall;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255}}
+  connect(B,d,cw,ch);fieldMap(B,d,cw,ch);ctx.putImageData(im,0,0);tc3.width=cw;tc3.height=ch;{const c3=tc3.getContext('2d');if(S.clear){const im3=c3.createImageData(cw,ch),e=im3.data;for(let k=0;k<cw*ch;k++){const o=4*k;if(B[k]){e[o]=d[o];e[o+1]=d[o+1];e[o+2]=d[o+2];e[o+3]=d[o]>d[o+2]?150:70}else{e[o]=136;e[o+1]=150;e[o+2]=172;e[o+3]=232}}c3.putImageData(im3,0,0)}else{c3.fillStyle='rgb(168,178,194)';c3.fillRect(0,0,cw,ch);c3.drawImage(texCanvas,0,0)}tex3.needsUpdate=true;if(dispMat.transparent!==S.clear){dispMat.transparent=S.clear;dispMat.depthWrite=!S.clear;dispMat.needsUpdate=true}clearOn=S.clear}
+  const w=Math.round(cw/2),h=Math.round(ch/2),N=w*h,D=new Float32Array(N),INF=1e6,mm=G.W/w;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++)D[j*w+i]=B[Math.min(ch-1,2*j)*cw+Math.min(cw-1,2*i)]?INF:0;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i;if(!D[k])continue;let v=D[k];if(i>0)v=Math.min(v,D[k-1]+1);else v=Math.min(v,1);if(j>0){v=Math.min(v,D[k-w]+1);if(i>0)v=Math.min(v,D[k-w-1]+1.414);if(i<w-1)v=Math.min(v,D[k-w+1]+1.414)}else v=Math.min(v,1);D[k]=v}
+  for(let j=h-1;j>=0;j--)for(let i=w-1;i>=0;i--){const k=j*w+i;if(!D[k])continue;let v=D[k];if(i<w-1)v=Math.min(v,D[k+1]+1);else v=Math.min(v,1);if(j<h-1){v=Math.min(v,D[k+w]+1);if(i<w-1)v=Math.min(v,D[k+w+1]+1.414);if(i>0)v=Math.min(v,D[k+w-1]+1.414)}else v=Math.min(v,1);D[k]=v}
+  const A=new Float32Array(N);let amax=0;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i,r=D[k];if(r<=0)continue;if((i>0&&D[k-1]>r)||(i<w-1&&D[k+1]>r)||(j>0&&D[k-w]>r)||(j<h-1&&D[k+w]>r))continue;if(r>amax)amax=r;
+    const R=Math.ceil(r),r2=r*r;for(let b=Math.max(0,j-R);b<=Math.min(h-1,j+R);b++)for(let a=Math.max(0,i-R);a<=Math.min(w-1,i+R);a++){if((a-i)*(a-i)+(b-j)*(b-j)>r2)continue;const q=b*w+a;if(A[q]<r)A[q]=r}}
+  const U=new Float32Array(N);for(let k=0;k<N;k++){if(D[k]<=0){A[k]=0;continue}const a=Math.max(A[k],D[k]),t=1-Math.min(1,(D[k]-0.5)/Math.max(0.5,a-0.5));U[k]=1-t*t;A[k]=a*mm}
+  {const hs=new Uint32Array(Math.ceil(amax)+2);let tot=0;for(let k=0;k<N;k++)if(D[k]>0){hs[Math.min(hs.length-1,Math.round(A[k]/mm))]++;tot++}let acc=0,q=amax;for(let v=hs.length-1;v>=0;v--){acc+=hs[v];if(acc>=tot*0.01){q=v;break}}amax=Math.max(1,q)}
+  BM={w,h,d:U,a:A,amax:amax*mm};tex.needsUpdate=true}
+function aAt(x,y){const i=clamp(Math.round((x+G.HW)/G.W*BM.w-0.5),0,BM.w-1),j=clamp(Math.round((G.HH-y)/G.H*BM.h-0.5),0,BM.h-1);return BM.a[j*BM.w+i]}
+/* ---------- 공기 입구와 흐름: 떨어진 공기길을 가장 가까운 곳끼리 이어서 입구 하나로 모두 닿게 함 ---------- */
+let FLOW=null;
+function connect(B,d,cw,ch){const n=Math.min(340,Math.round(cw/3)),m=Math.max(8,Math.round(n*ch/cw)),N=n*m,chn=new Uint8Array(N),ins=new Uint8Array(N),comp=new Int32Array(N).fill(-1),px=G.W/n;
+  const wx=i=>-G.HW+(i+0.5)/n*G.W,wy=j=>G.HH-(j+0.5)/m*G.H,sc=cw/G.W;
+  const BRC=[238,150,66],stamp=(x,y,r,col)=>{const cx=(x+G.HW)*sc,cy=(G.HH-y)*sc,rp=r*sc;for(let py=Math.max(0,Math.floor(cy-rp));py<=Math.min(ch-1,Math.ceil(cy+rp));py++)for(let pxx=Math.max(0,Math.floor(cx-rp));pxx<=Math.min(cw-1,Math.ceil(cx+rp));pxx++){const q=((pxx+0.5-cx)**2+(py+0.5-cy)**2)/(rp*rp);if(q>=1)continue;const k=py*cw+pxx,o=4*k;if(!d[o+3])continue;if(col&&B[k])continue;B[k]=1;d[o]=col?col[0]:240;d[o+1]=col?col[1]:243;d[o+2]=col?col[2]:247}};const brR=clamp(S.cw/2,1.8,3),isBr=new Uint8Array(N);
+  const inl=inletOf();stamp(inl[0],inl[1],3.5);let ringR=0;if(isGrid(cur())&&LINES.length>=8){const ds=[];for(const L of LINES){const a=L[0],b=L[L.length-1],dd=Math.min(Math.hypot(a[0]-inl[0],a[1]-inl[1]),Math.hypot(b[0]-inl[0],b[1]-inl[1]));if(dd<0.5*G.R)ds.push(dd)}if(ds.length>=8){ds.sort((a,b)=>a-b);ringR=ds[Math.floor(ds.length*0.7)]+1.5;if(ringR<5)stamp(inl[0],inl[1],ringR);else{const nn=Math.ceil(TAU*ringR/1.2);for(let t=0;t<nn;t++){const a=t*TAU/nn,x=inl[0]+ringR*Math.cos(a),y=inl[1]+ringR*Math.sin(a);if(inside(x,y,G))stamp(x,y,brR)}}}}
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){const k=j*n+i,fx=Math.min(cw-1,Math.floor((i+0.5)/n*cw)),fy=Math.min(ch-1,Math.floor((j+0.5)/m*ch));if(d[4*(fy*cw+fx)+3]){ins[k]=1;const x0=Math.floor(i/n*cw),x1=Math.min(cw,Math.floor((i+1)/n*cw)),y0=Math.floor(j/m*ch),y1=Math.min(ch,Math.floor((j+1)/m*ch));sc2:for(let yy=y0;yy<y1;yy++)for(let xx=x0;xx<x1;xx++)if(B[yy*cw+xx]>0){chn[k]=1;break sc2}}}
+  const cp=[];let nc=0;const stack=[];for(let k0=0;k0<N;k0++){if(!chn[k0]||comp[k0]>=0)continue;const list=[];comp[k0]=nc;stack.push(k0);while(stack.length){const k=stack.pop();list.push(k);const i=k%n,j=(k-i)/n;if(i>0&&chn[k-1]&&comp[k-1]<0){comp[k-1]=nc;stack.push(k-1)}if(i<n-1&&chn[k+1]&&comp[k+1]<0){comp[k+1]=nc;stack.push(k+1)}if(j>0&&chn[k-n]&&comp[k-n]<0){comp[k-n]=nc;stack.push(k-n)}if(j<m-1&&chn[k+n]&&comp[k+n]<0){comp[k+n]=nc;stack.push(k+n)}}cp.push(list);nc++}
+  const ii=clamp(Math.floor((inl[0]+G.HW)/G.W*n),0,n-1),jj=clamp(Math.floor((G.HH-inl[1])/G.H*m),0,m-1),k0=jj*n+ii;let nb=0;
+  if(chn[k0]){const dist=new Int32Array(N).fill(1e9),par=new Int32Array(N).fill(-1),rc=new Uint8Array(nc),bk=[[]];const add=c=>{rc[c]=1;for(const z of cp[c]){dist[z]=0;par[z]=-1;bk[0].push(z)}};add(comp[k0]);let cur=0;
+    while(cur<bk.length){const q=bk[cur];if(!q||!q.length){cur++;continue}const k=q.pop();if(dist[k]!==cur)continue;const i=k%n,j=(k-i)/n;
+      for(const t of [i>0?k-1:-1,i<n-1?k+1:-1,j>0?k-n:-1,j<m-1?k+n:-1]){if(t<0||!ins[t])continue;
+        if(chn[t]){const c=comp[t];if(rc[c])continue;let u=k;const path=[t];while(u>=0&&!chn[u]){path.push(u);u=par[u]}if(u>=0)path.push(u);for(const z of path){const zi=z%n,zj=(z-zi)/n;stamp(wx(zi),wy(zj),brR,BRC);if(!chn[z]){isBr[z]=1;chn[z]=1;comp[z]=c;cp[c].push(z)}}nb++;add(c);cur=0;continue}
+        if(cur+1<dist[t]){dist[t]=cur+1;par[t]=k;(bk[cur+1]||(bk[cur+1]=[])).push(t)}}}}
+  const fd=new Int32Array(N).fill(-1);let mx=0,un=0;if(chn[k0]){fd[k0]=0;let q=[k0];while(q.length){const nq=[];for(const k of q){const i=k%n,j=(k-i)/n;for(const t of [i>0?k-1:-1,i<n-1?k+1:-1,j>0?k-n:-1,j<m-1?k+n:-1])if(t>=0&&chn[t]&&fd[t]<0){fd[t]=fd[k]+1;if(fd[t]>mx)mx=fd[t];nq.push(t)}}q=nq}}
+  const cv=document.createElement('canvas');cv.width=n;cv.height=m;const cx2=cv.getContext('2d'),im=cx2.createImageData(n,m);for(let k=0;k<N;k++){if(!chn[k])continue;const o=4*k;if(fd[k]<0){un++;im.data[o]=220;im.data[o+1]=60;im.data[o+2]=50;im.data[o+3]=255;continue}if(isBr[k]){im.data[o]=240;im.data[o+1]=110;im.data[o+2]=10;im.data[o+3]=255;continue}const t=fd[k]/Math.max(1,mx);im.data[o]=20+150*t;im.data[o+1]=60+160*t;im.data[o+2]=170+80*t;im.data[o+3]=255}cx2.putImageData(im,0,0);
+  FLOW={cv,max:mx*px,nb,un,ring:ringR}}
+function flowDraw(c,w,h){if(FLOW){c.globalAlpha=0.5;c.drawImage(FLOW.cv,0,0,w,h);c.globalAlpha=1}const q=inletOf(),X=(q[0]+G.HW)/G.W*w,Y=(G.HH-q[1])/G.H*h,r=Math.max(3.5,w*0.016);c.beginPath();c.arc(X,Y,r,0,TAU);c.fillStyle='#0b1b4d';c.fill();c.lineWidth=Math.max(1.2,r*0.3);c.strokeStyle='#fff';c.stroke();if(w>300){c.fillStyle='#0b1b4d';c.font='600 '+Math.round(w*0.034)+'px sans-serif';c.fillText('입구',clamp(X+r+4,2,w-w*0.09),clamp(Y+r*0.6,w*0.04,h-4))}}
+let inletObj=null,INLOC=null;
+function buildInlet(){const q=inletOf();INLOC=locate(q[0],q[1]);if(!inletObj){inletObj=new THREE.Mesh(new THREE.SphereGeometry(3.6,16,12),new THREE.MeshStandardMaterial({color:0x1d3b8b,roughness:0.4}));scene.add(inletObj)}inletObj.visible=!!INLOC}
+function updateInlet(){if(!INLOC||!inletObj)return;const p=[0,0,0],nn=[0,0,0];interp(INLOC,M.pos,p);interp(INLOC,M.nrm,nn);const l=Math.hypot(...nn)||1,up=(S.h+S.et+S.eb)/2+2.5;inletObj.position.set(p[0]+nn[0]/l*up,p[1]+nn[1]/l*up,p[2]+nn[2]/l*up)}
+function bAt(x,y){const u=clamp((x+G.HW)/G.W*BM.w-0.5,0,BM.w-1.001),v=clamp((G.HH-y)/G.H*BM.h-0.5,0,BM.h-1.001),i=Math.floor(u),j=Math.floor(v),fx=u-i,fy=v-j,a=BM.d,k=j*BM.w+i;return (a[k]*(1-fx)+a[k+1]*fx)*(1-fy)+(a[k+BM.w]*(1-fx)+a[k+BM.w+1]*fx)*fy}
+/* 공기길 막이 부푸는 높이: 긴 공기길 위의 막을 원통 조각으로 보고(네오훅 고무, 평면 변형) 푼 값.
+   θ − sin⁴θ ÷ θ³ = p·a ÷ (μ·t), 높이 = a·tan(θ/2). a = 공기길 반폭, t = 막 두께, μ = E/3.
+   θ가 90°를 넘으면 반원보다 더 부푼 풍선이고, 오른쪽 값이 약 2.85(이론상 π)에 닿으면 끝없이 커져 터져요. 빨면 공기길 높이의 절반까지 꺼져요. */
+function thetaOf(x){if(x<=0)return 0;x=Math.min(x,2.85);let lo=1e-3,hi=2.95;for(let i=0;i<30;i++){const m=(lo+hi)/2,sn=Math.sin(m);(m-sn*sn*sn*sn/(m*m*m)<x)?lo=m:hi=m}return (lo+hi)/2}
+const membX=(d,t,T)=>Math.abs(T)*S.pmax*(d/2)/((S.E/3)*t);
+let QQ=1;
+function wOf(d,t,T){const a=d/2;QQ=1;if(a<0.3||!T)return 0;const th=Math.min(2.1,thetaOf(membX(d,t,T))),w=a*Math.tan(th/2);if(T<0)return -Math.min(S.h/2,w);QQ=1-0.5*Math.min(1,th/(Math.PI/2));return w}
+/* ---------- 두께 있는 판 (윗면·아랫면·옆면) ---------- */
+const tc3=document.createElement('canvas');tc3.width=tc3.height=8;const tex3=new THREE.CanvasTexture(tc3);tex3.colorSpace=tex.colorSpace;tex3.anisotropy=tex.anisotropy;
+let clearOn=false;let DSP=null,dispObj=null;const dispMat=new THREE.MeshStandardMaterial({map:tex3,roughness:0.55,metalness:0,side:THREE.DoubleSide});
+function buildDisplay(){const {tris,X0}=M,k=S.res<=32?5:4,key=new Map(),W=[],I=[];
+  for(let t=0;t<tris.length;t+=3){const A=tris[t],Bv=tris[t+1],C=tris[t+2];
+    const vid=(i,j)=>{const l=k-i-j;let kk;if(i===k)kk='v'+A;else if(j===k)kk='v'+Bv;else if(l===k)kk='v'+C;else if(l===0)kk=A<Bv?`e${A}_${Bv}_${i}`:`e${Bv}_${A}_${j}`;else if(i===0)kk=Bv<C?`e${Bv}_${C}_${j}`:`e${C}_${Bv}_${l}`;else if(j===0)kk=A<C?`e${A}_${C}_${i}`:`e${C}_${A}_${l}`;else kk=`t${t}_${i}_${j}`;
+      let id=key.get(kk);if(id===undefined){id=W.length/6;key.set(kk,id);W.push(A,Bv,C,i/k,j/k,l/k)}return id};
+    const cust=G.shape==='custom',inT=(wa,wb)=>!cust||inside(X0[2*A]*wa+X0[2*Bv]*wb+X0[2*C]*(1-wa-wb),X0[2*A+1]*wa+X0[2*Bv+1]*wb+X0[2*C+1]*(1-wa-wb),G);
+    for(let i=0;i<k;i++)for(let j=0;j<k-i;j++){if(inT((3*i+1)/(3*k),(3*j+1)/(3*k)))I.push(vid(i+1,j),vid(i,j+1),vid(i,j));if(i+j<k-1&&inT((3*i+2)/(3*k),(3*j+2)/(3*k)))I.push(vid(i+1,j),vid(i+1,j+1),vid(i,j+1))}}
+  const nd=W.length/6,ec=new Map();for(let t=0;t<I.length;t+=3)for(let e=0;e<3;e++){const a=I[t+e],b=I[t+(e+1)%3],kk=a<b?a*nd+b:b*nd+a;ec.set(kk,(ec.get(kk)||0)+1)}
+  const idx=[];for(let t=0;t<I.length;t+=3){idx.push(I[t],I[t+1],I[t+2],I[t]+nd,I[t+2]+nd,I[t+1]+nd);for(let e=0;e<3;e++){const a=I[t+e],b=I[t+(e+1)%3],kk=a<b?a*nd+b:b*nd+a;if(ec.get(kk)===1)idx.push(a,a+nd,b,b,a+nd,b+nd)}}
+  const bt=new Float32Array(nd),dw=new Float32Array(nd),uv=new Float32Array(4*nd);
+  for(let v=0;v<nd;v++){const o=6*v,a=W[o],b=W[o+1],c=W[o+2],x=X0[2*a]*W[o+3]+X0[2*b]*W[o+4]+X0[2*c]*W[o+5],y=X0[2*a+1]*W[o+3]+X0[2*b+1]*W[o+4]+X0[2*c+1]*W[o+5];bt[v]=bAt(x,y);dw[v]=2*aAt(x,y);uv[2*v]=uv[2*(v+nd)]=(x+G.HW)/G.W;uv[2*v+1]=uv[2*(v+nd)+1]=(y+G.HH)/G.H}
+  const geo=new THREE.BufferGeometry(),pos=new Float32Array(6*nd);geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(idx);
+  if(dispObj){scene.remove(dispObj);dispObj.geometry.dispose()}dispObj=new THREE.Mesh(geo,dispMat);scene.add(dispObj);DSP={W,nd,bt,dw,pos};if(meshObj)meshObj.visible=false}
+function refreshDisplayStatic(){if(!DSP)return;const {W,nd,bt,dw}=DSP,X0=M.X0;for(let v=0;v<nd;v++){const o=6*v,a=W[o],b=W[o+1],c=W[o+2],x=X0[2*a]*W[o+3]+X0[2*b]*W[o+4]+X0[2*c]*W[o+5],y=X0[2*a+1]*W[o+3]+X0[2*b+1]*W[o+4]+X0[2*c+1]*W[o+5];bt[v]=bAt(x,y);dw[v]=2*aAt(x,y)}}
+let bulgeMax=0;
+function updateDisplay(){if(!DSP)return;const {W,nd,bt,dw,pos}=DSP,P=M.pos,N=M.nrm,half=(S.h+S.et+S.eb)/2,T=run.T;let bm=0;
+  for(let v=0;v<nd;v++){const o=6*v,a=3*W[o],b=3*W[o+1],c=3*W[o+2],wa=W[o+3],wb=W[o+4],wc=W[o+5];const x=P[a]*wa+P[b]*wb+P[c]*wc,y=P[a+1]*wa+P[b+1]*wb+P[c+1]*wc,z=P[a+2]*wa+P[b+2]*wb+P[c+2]*wc;
+    let nx=N[a]*wa+N[b]*wb+N[c]*wc,ny=N[a+1]*wa+N[b+1]*wb+N[c+1]*wc,nz=N[a+2]*wa+N[b+2]*wb+N[c+2]*wc;const nl=Math.hypot(nx,ny,nz)||1;nx/=nl;ny/=nl;nz/=nl;
+    const u=bt[v],wt=wOf(dw[v],S.et,T),top=half+wt*(QQ<1?Math.pow(u,QQ):u),wbm=wOf(dw[v],S.eb,T),bot=half+wbm*(QQ<1?Math.pow(u,QQ):u);if(Math.abs(wt)>Math.abs(bm))bm=wt;
+    pos[3*v]=x+nx*top;pos[3*v+1]=y+ny*top;pos[3*v+2]=z+nz*top;const q=3*(v+nd);pos[q]=x-nx*bot;pos[q+1]=y-ny*bot;pos[q+2]=z-nz*bot}
+  bulgeMax=bm;const g=dispObj.geometry;g.attributes.position.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere()}
+const plan=document.getElementById('plan');
+function drawPlan(){if(!texCanvas.width)return;const box=innerWidth<820?110:170,ar=G.H/G.W,pw=ar>=1?Math.round(box/ar):box,ph=ar>=1?box:Math.round(box*ar),dpr=Math.min(2,devicePixelRatio);plan.width=pw*dpr;plan.height=ph*dpr;plan.style.width=pw+'px';plan.style.height=ph+'px';
+  const c=plan.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,pw,ph);c.drawImage(texCanvas,0,0,pw,ph);flowDraw(c,pw,ph);
+  if(S.cuts&&G.shape==='circle'){c.strokeStyle='#d6604f';c.lineWidth=1.4;for(let k=0;k<S.cuts;k++){const a=TAU*k/S.cuts;c.beginPath();c.moveTo(pw/2+Math.cos(a)*pw*0.175,ph/2-Math.sin(a)*ph*0.175);c.lineTo(pw/2+Math.cos(a)*pw/2,ph/2-Math.sin(a)*ph/2);c.stroke()}}}
+/* ---------- 가시 ---------- */
+let ND=null;
+function locate(x,y){const {X0,tris}=M;const list=M.bk[M.gy(y)*M.Gd+M.gx(x)];
+  for(const t of list){const a=tris[t],b=tris[t+1],c=tris[t+2];const x1=X0[2*a],y1=X0[2*a+1],x2=X0[2*b],y2=X0[2*b+1],x3=X0[2*c],y3=X0[2*c+1];
+    const det=(y2-y3)*(x1-x3)+(x3-x2)*(y1-y3);if(Math.abs(det)<1e-12)continue;
+    const l1=((y2-y3)*(x-x3)+(x3-x2)*(y-y3))/det,l2=((y3-y1)*(x-x3)+(x1-x3)*(y-y3))/det,l3=1-l1-l2;
+    if(l1>=-1e-6&&l2>=-1e-6&&l3>=-1e-6)return [a,b,c,l1,l2,l3]}return null}
+
+function buildNeedles(){const sp=S.nsp,arr=[],ny=Math.floor(G.H/(sp*0.866)),nx=Math.floor(G.W/sp),e=0.7;
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=-G.HW+(G.W-nx*sp)/2+sp*(i+0.5+(j%2?0.25:-0.25)),y=-G.HH+(G.H-ny*sp*0.866)/2+sp*0.866*(j+0.5);if(!inside(x,y,G))continue;const A=locate(x,y);if(!A)continue;
+    const f=field(x,y);let ux=(bAt(x+e,y)-bAt(x-e,y))/(2*e),uy=(bAt(x,y+e)-bAt(x,y-e))/(2*e),sl=Math.hypot(ux,uy);if(sl>1e-3){ux/=sl;uy/=sl}else{ux=-f.dy;uy=f.dx;sl=0}
+    const reach=S.nmode==='lever'?S.foot:2.5;let bx=x+ux*reach,by=y+uy*reach,B=locate(bx,by);if(!B){bx=x-ux*reach;by=y-uy*reach;B=locate(bx,by);if(!B)continue;if(S.nmode!=='lever')sl=0}
+    if(S.nmode==='lever'&&f.phi<0.02)continue;arr.push({A,B,x,y,bx,by,sl,bt:bAt(x,y),d:2*aAt(x,y)})}
+  ND=arr;if(needleObj){scene.remove(needleObj);needleObj.dispose()}needleObj=new THREE.InstancedMesh(needleGeo,needleMat,Math.max(1,arr.length));needleObj.count=arr.length;needleObj.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(needleObj);drawPlan()}
+const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_up=new THREE.Vector3(0,1,0),_d=new THREE.Vector3(),_p=new THREE.Vector3(),_s=new THREE.Vector3();
+function interp(L,arr,out){const [a,b,c,l1,l2,l3]=L;for(let k=0;k<3;k++)out[k]=arr[3*a+k]*l1+arr[3*b+k]*l2+arr[3*c+k]*l3;return out}
+const gOf=T=>T>=0?sm(T):-S.suck*sm(-T);
+function updateNeedles(){if(!ND||!needleObj)return 0;needleObj.visible=S.needles;const Sf=S.foot,h=S.heel,p=[0,0,0],q=[0,0,0],nn=[0,0,0],t0=S.tilt*Math.PI/180,half=(S.h+S.et+S.eb)/2,T=run.T;let stand=0;
+  ND.forEach((o,i)=>{interp(o.A,M.pos,p);interp(o.B,M.pos,q);interp(o.A,M.nrm,nn);const nl=Math.hypot(...nn)||1;nn[0]/=nl;nn[1]/=nl;nn[2]/=nl;let th;const w0=wOf(o.d,S.et,T),qn=QQ;
+    if(S.nmode==='lever'){const L0d=Math.hypot(o.bx-o.x,o.by-o.y),L=Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]),e=L/L0d-1;th=0.12;if(e>0){const Bx=Sf*(1+e);th=Math.max(th,Math.asin(Math.min(1,(Bx*Bx-Sf*Sf)/(2*Bx*h))))}}
+    else th=clamp(t0+Math.atan(o.sl*w0*qn*(qn<1?Math.pow(Math.max(0.06,o.bt),qn-1):1)),0.05,1.45);
+    if(th>55*Math.PI/180)stand++;let tx=q[0]-p[0],ty=q[1]-p[1],tz=q[2]-p[2];const dn=tx*nn[0]+ty*nn[1]+tz*nn[2];tx-=dn*nn[0];ty-=dn*nn[1];tz-=dn*nn[2];const tl=Math.hypot(tx,ty,tz)||1,c=Math.cos(th),s=Math.sin(th),up=half+w0*(qn<1?Math.pow(o.bt,qn):o.bt);
+    _d.set(c*tx/tl+s*nn[0],c*ty/tl+s*nn[1],c*tz/tl+s*nn[2]).normalize();_q.setFromUnitVectors(_up,_d);_p.set(p[0]+nn[0]*up,p[1]+nn[1]*up,p[2]+nn[2]*up);const w=0.8+S.nlen*0.035;_s.set(w,S.nlen,w);_m.compose(_p,_q,_s);needleObj.setMatrixAt(i,_m)});
+  needleObj.instanceMatrix.needsUpdate=true;return stand}
+/* ---------- 풀이 (압력을 천천히 바꾸며 매 단계 평형을 따라감) ---------- */
+const run={T:0,target:1,settle:0,dance:false,t:0};
+function computeNormals(){const {tris,pos,nrm,n}=M;nrm.fill(0);
+  for(let t=0;t<tris.length;t+=3){const a=3*tris[t],b=3*tris[t+1],c=3*tris[t+2];const ux=pos[b]-pos[a],uy=pos[b+1]-pos[a+1],uz=pos[b+2]-pos[a+2],vx=pos[c]-pos[a],vy=pos[c+1]-pos[a+1],vz=pos[c+2]-pos[a+2];
+    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;nrm[a]+=nx;nrm[a+1]+=ny;nrm[a+2]+=nz;nrm[b]+=nx;nrm[b+1]+=ny;nrm[b+2]+=nz;nrm[c]+=nx;nrm[c+1]+=ny;nrm[c+2]+=nz}
+  for(let i=0;i<n;i++){const o=3*i;const l=Math.hypot(nrm[o],nrm[o+1],nrm[o+2])||1;nrm[o]/=l;nrm[o+1]/=l;nrm[o+2]/=l}}
+function removeRigid(){ // 판 전체가 통째로 돌거나 떠다니는 움직임을 없앰 (변형만 남김)
+  const {n,pos,prev}=M;let cx=0,cy=0,cz=0,px=0,py=0,pz=0;
+  for(let i=0;i<n;i++){const o=3*i;cx+=pos[o];cy+=pos[o+1];cz+=pos[o+2];px+=pos[o]-prev[o];py+=pos[o+1]-prev[o+1];pz+=pos[o+2]-prev[o+2]}
+  cx/=n;cy/=n;cz/=n;px/=n;py/=n;pz/=n;
+  let Lx=0,Ly=0,Lz=0,Ixx=0,Iyy=0,Izz=0,Ixy=0,Ixz=0,Iyz=0;
+  for(let i=0;i<n;i++){const o=3*i;const rx=pos[o]-cx,ry=pos[o+1]-cy,rz=pos[o+2]-cz;const vx=pos[o]-prev[o]-px,vy=pos[o+1]-prev[o+1]-py,vz=pos[o+2]-prev[o+2]-pz;
+    Lx+=ry*vz-rz*vy;Ly+=rz*vx-rx*vz;Lz+=rx*vy-ry*vx;Ixx+=ry*ry+rz*rz;Iyy+=rx*rx+rz*rz;Izz+=rx*rx+ry*ry;Ixy-=rx*ry;Ixz-=rx*rz;Iyz-=ry*rz}
+  const a=Ixx,b=Ixy,c=Ixz,d=Iyy,e=Iyz,f=Izz;const det=a*(d*f-e*e)-b*(b*f-e*c)+c*(b*e-d*c);if(Math.abs(det)<1e-12)return;
+  const i00=(d*f-e*e)/det,i01=(c*e-b*f)/det,i02=(b*e-c*d)/det,i11=(a*f-c*c)/det,i12=(b*c-a*e)/det,i22=(a*d-b*b)/det;
+  const wx=i00*Lx+i01*Ly+i02*Lz,wy=i01*Lx+i11*Ly+i12*Lz,wz=i02*Lx+i12*Ly+i22*Lz;
+  for(let i=0;i<n;i++){const o=3*i;const rx=pos[o]-cx,ry=pos[o+1]-cy,rz=pos[o+2]-cz;
+    prev[o]+=px+(wy*rz-wz*ry);prev[o+1]+=py+(wz*rx-wx*rz);prev[o+2]+=pz+(wx*ry-wy*rx)}
+}
+function alignToRef(){ // 판 전체의 기울기·회전을 원래 평면 기준으로 되돌림 (Horn 방법)
+  const {n,pos,prev,X0}=M;let ax=0,ay=0,az=0,bx=0,by=0;
+  for(let i=0;i<n;i++){ax+=pos[3*i];ay+=pos[3*i+1];az+=pos[3*i+2];bx+=X0[2*i];by+=X0[2*i+1]}ax/=n;ay/=n;az/=n;bx/=n;by/=n;
+  let Sxx=0,Sxy=0,Sxz=0,Syx=0,Syy=0,Syz=0,Szx=0,Szy=0,Szz=0;
+  for(let i=0;i<n;i++){const px=pos[3*i]-ax,py=pos[3*i+1]-ay,pz=pos[3*i+2]-az,qx=X0[2*i]-bx,qy=X0[2*i+1]-by;
+    Sxx+=px*qx;Sxy+=px*qy;Syx+=py*qx;Syy+=py*qy;Szx+=pz*qx;Szy+=pz*qy}
+  const N=[[Sxx+Syy+Szz,Syz-Szy,Szx-Sxz,Sxy-Syx],[Syz-Szy,Sxx-Syy-Szz,Sxy+Syx,Szx+Sxz],[Szx-Sxz,Sxy+Syx,-Sxx+Syy-Szz,Syz+Szy],[Sxy-Syx,Szx+Sxz,Syz+Szy,-Sxx-Syy+Szz]];
+  let sh=0;for(const r of N)for(const v of r)sh+=Math.abs(v);let q=[1,0,0,0];
+  for(let it=0;it<60;it++){const r=[0,0,0,0];for(let i=0;i<4;i++){for(let j=0;j<4;j++)r[i]+=N[i][j]*q[j];r[i]+=sh*q[i]}const l=Math.hypot(...r)||1;q=r.map(v=>v/l)}
+  const [w,x,y,z]=q;const R=[[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)],[2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)],[2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]];
+  if(Math.abs(w)>0.99999)return;
+  for(const A of [pos,prev])for(let i=0;i<n;i++){const o=3*i,u=A[o]-ax,v=A[o+1]-ay,t=A[o+2]-az;
+    A[o]=R[0][0]*u+R[0][1]*v+R[0][2]*t;A[o+1]=R[1][0]*u+R[1][1]*v+R[1][2]*t;A[o+2]=R[2][0]*u+R[2][1]*v+R[2][2]*t}
+}
+
+/* 판을 실제 두께의 껍질로 풂 (XPBD).
+   늘어남: 변마다 목표 길이로 당기는 용수철, 세기 = 0.866 × 탄성 × 살 두께.
+   굽힘: 접힘선마다 접힘각을 0(또는 위아래 두께 차이가 주는 각)으로 돌리는 용수철, 세기 = 굽힘 강성 D × 3·변² ÷ (4·두 삼각형 넓이), D = 탄성 × (전체 두께³ − 공기길 몫) ÷ 9.
+   무게와 바닥: 바닥에 놓기일 때 제 무게로 눌리고 바닥 아래로 못 내려감. 빨리 가라앉게 질량을 30배로 키우고 중력은 그만큼 줄여서 무게(힘)는 실제와 같게 둠. */
+const SH={MS:30,NS:10,damp:5,CB:0.5};
+function stepPhysics(){const {n,pos,prev,H,wv,area}=M,g=gOf(run.T),floor=S.floor==='floor',C=M.C[0],pc=cur();
+  for(let k=0;k<C.m;k++){const tp=1+(C.TP[k]-1)*g,tq=1+(C.TQ[k]-1)*g;C.tgt[k]=Math.hypot(tq*C.D[k],tp*C.N[k])}
+  const T=S.h+S.et+S.eb,tm=S.et+S.eb+S.h*(1-0.8*S.phiMax),Em=S.E/1000,ks=0.866*Em*tm,D=Em/9*(T*T*T-0.6*S.h*S.h*S.h)*(S.stiff*2),dt=1/60/SH.NS,as=1/(ks*dt*dt),dmp=Math.exp(-SH.damp*dt),gz=floor?9810/SH.MS*dt*dt:0;
+  const k0=(pc.hint==='twist'?0:1)*SH.CB*(S.eb-S.et)/(S.eb+S.et)/T*epsD()*g,mk=1.07e-9*tm*SH.MS;for(let i=0;i<n;i++)wv[i]=1/(mk*Math.max(1,area[i]));
+  const Hi=H.i,hm=H.m,abD=1/(D*dt*dt);
+  for(let s=0;s<SH.NS;s++){if(!floor)removeRigid();
+    for(let i=0;i<n;i++){const o=3*i;for(let a=0;a<3;a++){const v=(pos[o+a]-prev[o+a])*dmp;prev[o+a]=pos[o+a];pos[o+a]+=v}pos[o+2]-=gz}
+    for(let q2=0;q2<C.m;q2++){const k=(s&1)?C.m-1-q2:q2,a=C.A[2*k],b=C.A[2*k+1],a3=3*a,b3=3*b,dx=pos[b3]-pos[a3],dy=pos[b3+1]-pos[a3+1],dz=pos[b3+2]-pos[a3+2],L=Math.sqrt(dx*dx+dy*dy+dz*dz);if(L<1e-9)continue;
+      const wa=wv[a],wb=wv[b],dl=-(L-C.tgt[k])/((wa+wb+as)*L);pos[a3]-=wa*dl*dx;pos[a3+1]-=wa*dl*dy;pos[a3+2]-=wa*dl*dz;pos[b3]+=wb*dl*dx;pos[b3+1]+=wb*dl*dy;pos[b3+2]+=wb*dl*dz}
+    for(let q2=0;q2<hm;q2++){const k=(s&1)?hm-1-q2:q2,i1=3*Hi[4*k],i2=3*Hi[4*k+1],i3=3*Hi[4*k+2],i4=3*Hi[4*k+3];
+      const ex=pos[i4]-pos[i3],ey=pos[i4+1]-pos[i3+1],ez=pos[i4+2]-pos[i3+2],le=Math.sqrt(ex*ex+ey*ey+ez*ez);if(le<1e-9)continue;
+      const ax=pos[i1]-pos[i3],ay=pos[i1+1]-pos[i3+1],az=pos[i1+2]-pos[i3+2],bx=pos[i1]-pos[i4],by=pos[i1+1]-pos[i4+1],bz=pos[i1+2]-pos[i4+2];
+      const cx=pos[i2]-pos[i4],cy=pos[i2+1]-pos[i4+1],cz=pos[i2+2]-pos[i4+2],dx=pos[i2]-pos[i3],dy=pos[i2+1]-pos[i3+1],dz=pos[i2+2]-pos[i3+2];
+      const n1x=ay*bz-az*by,n1y=az*bx-ax*bz,n1z=ax*by-ay*bx,n2x=cy*dz-cz*dy,n2y=cz*dx-cx*dz,n2z=cx*dy-cy*dx,q1=n1x*n1x+n1y*n1y+n1z*n1z,q2n=n2x*n2x+n2y*n2y+n2z*n2z;if(q1<1e-12||q2n<1e-12)continue;
+      const th=Math.atan2(((n1y*n2z-n1z*n2y)*ex+(n1z*n2x-n1x*n2z)*ey+(n1x*n2y-n1y*n2x)*ez)/le,n1x*n2x+n1y*n2y+n1z*n2z),Cc=th-k0*H.he[k]*H.wd[k];
+      const s1=le/q1,s2=le/q2n,p1=(bx*ex+by*ey+bz*ez)/le/q1,p2=(cx*ex+cy*ey+cz*ez)/le/q2n,r1=-(ax*ex+ay*ey+az*ez)/le/q1,r2=-(dx*ex+dy*ey+dz*ez)/le/q2n;
+      const u1x=n1x*s1,u1y=n1y*s1,u1z=n1z*s1,u2x=n2x*s2,u2y=n2y*s2,u2z=n2z*s2,u3x=n1x*p1+n2x*p2,u3y=n1y*p1+n2y*p2,u3z=n1z*p1+n2z*p2,u4x=n1x*r1+n2x*r2,u4y=n1y*r1+n2y*r2,u4z=n1z*r1+n2z*r2;
+      const w1=wv[Hi[4*k]],w2=wv[Hi[4*k+1]],w3=wv[Hi[4*k+2]],w4=wv[Hi[4*k+3]],den=w1*(u1x*u1x+u1y*u1y+u1z*u1z)+w2*(u2x*u2x+u2y*u2y+u2z*u2z)+w3*(u3x*u3x+u3y*u3y+u3z*u3z)+w4*(u4x*u4x+u4y*u4y+u4z*u4z)+abD/H.kg[k];
+      const dl=Cc/den; // 접힘각의 기울기 = −u 이므로 부호가 뒤집힘
+      pos[i1]+=w1*dl*u1x;pos[i1+1]+=w1*dl*u1y;pos[i1+2]+=w1*dl*u1z;pos[i2]+=w2*dl*u2x;pos[i2+1]+=w2*dl*u2y;pos[i2+2]+=w2*dl*u2z;pos[i3]+=w3*dl*u3x;pos[i3+1]+=w3*dl*u3y;pos[i3+2]+=w3*dl*u3z;pos[i4]+=w4*dl*u4x;pos[i4+1]+=w4*dl*u4y;pos[i4+2]+=w4*dl*u4z}
+    if(floor){const fz=M.fz;for(let i=0;i<n;i++){const o=3*i;if(pos[o+2]<fz[i]){pos[o+2]=fz[i];prev[o]+=(pos[o]-prev[o])*0.3;prev[o+1]+=(pos[o+1]-prev[o+1])*0.3}}}}
+  {let cx=0,cy=0,cz=0;for(let i=0;i<n;i++){cx+=pos[3*i];cy+=pos[3*i+1];cz+=pos[3*i+2]}cx/=n;cy/=n;cz=floor?0:cz/n;for(let i=0;i<n;i++){pos[3*i]-=cx;pos[3*i+1]-=cy;pos[3*i+2]-=cz;prev[3*i]-=cx;prev[3*i+1]-=cy;prev[3*i+2]-=cz}}
+  if(!floor)alignToRef();computeNormals()}
+/* ---------- 흐름 ---------- */
+let needRebuild=true,needNeedles=false,needMaps=false;const progIn=document.getElementById('prog'),progOut=document.getElementById('progOut');let dragging=false;
+progIn.addEventListener('pointerdown',()=>{dragging=true;setDance(false)});addEventListener('pointerup',()=>{dragging=false});
+progIn.addEventListener('input',()=>{run.T=parseFloat(progIn.value);run.target=run.T});
+const bD=document.getElementById('bDance');function setDance(on){run.dance=on;run.t=0;bD.classList.toggle('primary',on);bD.textContent=on?'춤 멈춤':'춤추기 (빨기 ↔ 부풀리기)';if(!on)run.target=run.T}
+document.getElementById('bIn').onclick=()=>{setDance(false);run.target=1};document.getElementById('bOut').onclick=()=>{setDance(false);run.target=0};
+document.getElementById('bSuck').onclick=()=>{setDance(false);run.target=-1};document.getElementById('bRe').onclick=()=>{setDance(false);restart()};bD.onclick=()=>setDance(!run.dance);
+let GH=null,ghObj=null;const ghMat=new THREE.MeshBasicMaterial({color:0xe8590c,wireframe:true,transparent:true,opacity:0.3,depthWrite:false});
+function zSpan(P,n){let a=1e9,b=-1e9;for(let i=0;i<n;i++){const z=P[3*i+2];if(z<a)a=z;if(z>b)b=z}return b-a}
+function ghostClear(){GH=null;if(ghObj){scene.remove(ghObj);ghObj.geometry.dispose();ghObj=null}}
+function ghostTake(force){if(!M)return false;if(Math.abs(run.T)<0.5||run.T!==run.target){if(force)edMsg('공기를 넣어 모양이 잡힌 뒤에 눌러 주세요. 그 모양이 비교 기준이 돼요.');return false}ghostClear();GH={n:M.n,pos:M.pos.slice(),z:zSpan(M.pos,M.n)};const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(GH.pos,3));g.setIndex(Array.from(M.tris));ghObj=new THREE.Mesh(g,ghMat);ghObj.renderOrder=5;scene.add(ghObj);return true}
+function ghostText(){if(!GH||!M||GH.n!==M.n)return '— (공기를 넣고 수정하면 보여요)';let mx=0;const P=M.pos,Q=GH.pos;for(let i=0;i<M.n;i++){const d=Math.hypot(P[3*i]-Q[3*i],P[3*i+1]-Q[3*i+1],P[3*i+2]-Q[3*i+2]);if(d>mx)mx=d}const z=zSpan(P,M.n),dz=z-GH.z;return GH.z.toFixed(0)+' → '+z.toFixed(0)+' mm ('+(dz>=0?'+':'−')+Math.abs(dz).toFixed(0)+') · 가장 많이 움직인 곳 '+mx.toFixed(0)+' mm'}
+function rebuild(){ghostClear();{const k=S.outline+(OUT?OUT.id:'');if(k!==outKey){outKey=k;for(const q of PATTERNS)if((q.stream||q.id==='draw')&&!DIRTY.has(q.id)&&!SAVED.has(q.id))delete GRS[q.id]}}buildMesh();{const hh=Math.round(640*G.H/G.W);if(ed.height!==hh){ed.height=hh;ed.style.aspectRatio=G.W+' / '+G.H}document.getElementById('editBox').hidden=!editable(cur())}if(isGrid(cur())){useGrid(cur().id);genLines()}FM=null;computeField();resetFlat();drawTexture();if(isGrid(cur()))computeField();buildDisplay();buildNeedles();buildInlet();placeFloor();frameCamera();drawEd();run.T=0;run.target=1;run.settle=0}
+const hP=document.getElementById('hP'),hE=document.getElementById('hE'),hZ=document.getElementById('hZ'),hS=document.getElementById('hStand'),hW=document.getElementById('hWarn'),hB=document.getElementById('hB'),hF=document.getElementById('hF'),hWd=document.getElementById('hWd');
+function hud(stand){const g=gOf(run.T),e=epsD();hP.textContent=(run.T>=0?'+':'−')+(Math.abs(run.T)*S.pmax).toFixed(1)+' kPa';hE.textContent=(g*e*100).toFixed(1)+'%';
+  let z0=1e9,z1=-1e9;for(let i=0;i<M.n;i++){const z=M.pos[3*i+2];if(z<z0)z0=z;if(z>z1)z1=z}hZ.textContent=(z1-z0).toFixed(0)+' mm';hB.textContent=(bulgeMax>=0?'+':'−')+Math.abs(bulgeMax).toFixed(1)+' mm';hF.textContent=FLOW?Math.round(FLOW.max)+' mm · 이음 '+FLOW.nb+'곳'+(FLOW.ring>=5?' · 나눔 고리':''):'—';{const hc=document.getElementById('hCmp');if(hc)hc.textContent=ghostText()}hS.textContent=ND?stand+' / '+ND.length:'0';hS.className=stand?'ok':'';
+  const w=[];if(FLOW&&FLOW.un>0)w.push('입구에서 닿지 않는 공기길이 있어요(평면도의 빨간 곳).');if(epsOf(S.phiMax)>=EPS_CAP)w.push('늘어남을 35%에서 막았어요. 그 위는 이 식이 맞지 않고, 실제 실리콘도 판이 자라기보다 막만 부풀어요.');
+  {const dW=Math.max(0.6,2*(BM?BM.amax:1)),k=(S.E/3)*S.et/(dW/2),x=membX(dW,S.et,run.T);hWd.textContent=dW.toFixed(1)+' mm';if(run.T>0&&x>=2.85)w.push('가장 넓은 공기방(폭 '+dW.toFixed(0)+' mm)의 윗막이 <b>터질 수 있어요</b>. 약 '+(2.85*k).toFixed(1)+' kPa에서 끝없이 부풀어요. 넓은 방이 먼저 부풀어서 판 전체가 견디는 압력을 정해요.');
+   else if(run.T>0&&x>1.313)w.push('가장 넓은 공기방(폭 '+dW.toFixed(0)+' mm)의 윗막이 반원을 넘어 풍선처럼 부풀었어요(약 '+(1.313*k).toFixed(1)+' kPa부터).');}
+  {const C=M.C[0],P=M.pos,N=M.nrm,half=(S.h+S.et+S.eb)/2;let mx=0;for(let q=0;q<C.m;q++){const a=3*C.A[2*q],b=3*C.A[2*q+1],L=Math.hypot(P[a]-P[b],P[a+1]-P[b+1],P[a+2]-P[b+2]);if(L<1e-6)continue;const dt=Math.acos(clamp(N[a]*N[b]+N[a+1]*N[b+1]+N[a+2]*N[b+2],-1,1)),v=dt/L*half;if(v>mx)mx=v}
+   if(mx>0.5)w.push('가장 심하게 접힌 곳은 굽힘 반지름이 판 두께와 비슷해요. 실제로는 이렇게 접히기 전에 면끼리 닿거나 찢어질 수 있고, 이 계산은 닿는 것을 막지 않아요.');}if(e<0.03)w.push('늘어남이 3%보다 작아 거의 안 움직여요. 공기길을 높이거나 막을 얇게 하세요.');if(M.over>0.02)w.push('판의 '+Math.round(M.over*100)+'%에서 목표 비탈이 너무 급해요(빨간 곳). 목표 높이를 낮추세요.');
+  if(S.floor==='floor'&&run.T>0.8&&z1-z0<9&&e>0.04){let At=0;for(let i=0;i<M.n;i++)At+=M.area[i];const gm=1.07e-3*(S.et+S.eb+S.h*(1-0.8*S.phiMax))*At;w.push('판이 제 무게(약 '+gm.toFixed(0)+' g)를 못 이겨 바닥에서 일어나지 못했어요. 판을 작게 하거나, 더 단단한 실리콘을 쓰거나, 늘어남을 키우면 일어나요.')}
+  if(S.et===S.eb&&cur().hint!=='twist'&&S.floor!=='floor')w.push('위아래가 대칭이라 실제로는 위로 휠지 아래로 휠지 정해지지 않아요.');hW.innerHTML=w.join('<br>')}
+/* ---------- 공기길 그림판 ---------- */
+let edDirty=false,edLast=0,edPt=null;const ed=document.getElementById('ed'),edc=ed.getContext('2d');
+let AIR=null;
+function drawEd(){if(!editable(cur())||!texCanvas.width)return;const w=ed.width,h=ed.height;edc.clearRect(0,0,w,h);edc.drawImage(texCanvas,0,0,w,h);flowDraw(edc,w,h);
+  if(AIR&&AIR.length>1){edc.strokeStyle='#d6604f';edc.lineCap='round';edc.lineJoin='round';edc.lineWidth=Math.max(2,S.cw/G.W*w);edc.globalAlpha=0.7;edc.beginPath();AIR.forEach((q,i)=>{const X=(q[0]+G.HW)/G.W*w,Y=(G.HH-q[1])/G.H*h;i?edc.lineTo(X,Y):edc.moveTo(X,Y)});edc.stroke();edc.globalAlpha=1}
+  if(edPt&&S.tool!=='inlet'){edc.strokeStyle='#d6604f';edc.lineWidth=2;edc.beginPath();edc.arc(edPt[0]*w,edPt[1]*h,(S.tool==='air'?S.cw/2:S.brush*(S.tool==='room'?0.5:1))/G.W*w,0,TAU);edc.stroke()}}
+function cutMan(x,y,r){const g=GR.g,out=[];for(const L of g.man){let curL=[];for(const q of L){if(Math.hypot(q[0]-x,q[1]-y)<r){if(curL.length>1)out.push(curL);curL=[]}else curL.push(q)}if(curL.length>1)out.push(curL)}g.man=out}
+function commitAir(){const L=AIR;AIR=null;if(!L||L.length<2){drawEd();return}const n=GR.n,cwc=G.W/n,chc=G.H/n,rad=Math.max(S.cw,S.sp*0.6);
+  for(let t=0;t<L.length;t++){const a=L[Math.max(0,t-1)],b=L[Math.min(L.length-1,t+1)],ang=Math.atan2(b[1]-a[1],b[0]-a[0]),c2=Math.cos(2*ang),s2=Math.sin(2*ang),x=L[t][0],y=L[t][1];
+    const i0=Math.max(0,Math.floor((x-rad+G.HW)/cwc)),i1=Math.min(n-1,Math.floor((x+rad+G.HW)/cwc)),j0=Math.max(0,Math.floor((y-rad+G.HH)/chc)),j1=Math.min(n-1,Math.floor((y+rad+G.HH)/chc));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const gx=-G.HW+(i+0.5)*cwc,gy=-G.HH+(j+0.5)*chc;if(Math.hypot(gx-x,gy-y)>rad)continue;const k=j*n+i;if(GR.phi[k]<0.05){GR.c[k]=c2;GR.s[k]=s2}GR.phi[k]=Math.max(GR.phi[k],clamp(S.cw/(S.sp*GR.sp[k]),0.15,0.92))}}
+  GR.g.man.push(L.map(q=>[q[0],q[1],S.cw]));touch()}
+function brushAt(x,y,sx,sy){const n=GR.n,r=S.tool==='room'?S.brush/2:S.brush,cw=G.W/n;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const gx=-G.HW+(i+0.5)*cw,gy=-G.HH+(j+0.5)*(G.H/n),dd=Math.hypot(gx-x,gy-y);if(dd>r)continue;const w=1-dd/r,k=j*n+i;
+    if(S.tool==='dir'){const l=Math.hypot(sx,sy);if(l<0.3)continue;const a=Math.atan2(sy,sx),m=Math.min(1,w*1.2*S.bstr);GR.c[k]+=(Math.cos(2*a)-GR.c[k])*m;GR.s[k]+=(Math.sin(2*a)-GR.s[k])*m;if(GR.phi[k]<0.05&&w>0.25)GR.phi[k]=S.phiMax*0.85}
+    else if(S.tool==='wide'){if(GR.phi[k]>=0.05)GR.phi[k]=Math.min(0.92,GR.phi[k]+0.05*w*S.bstr)}
+    else if(S.tool==='thin'){if(GR.phi[k]>=0.05)GR.phi[k]=Math.max(0.15,GR.phi[k]-0.05*w*S.bstr)}
+    else if(S.tool==='dense')GR.sp[k]=Math.max(0.5,GR.sp[k]-0.06*w*S.bstr);else if(S.tool==='sparse')GR.sp[k]=Math.min(2.2,GR.sp[k]+0.06*w*S.bstr);
+    else if((S.tool==='erase'||S.tool==='room')&&w>0.15)GR.phi[k]=0}if(S.tool==='erase'){cutMan(x,y,r);GR.g.rooms=GR.g.rooms.filter(q=>Math.hypot(q[0]-x,q[1]-y)>r)}
+  if(S.tool==='room'){const R=GR.g.rooms,l=R[R.length-1];if(!l||Math.hypot(l[0]-x,l[1]-y)>r*0.3)R.push([x,y,r])}touch()}
+let edDown=false,edPrev=null;const edXY=e=>{const r=ed.getBoundingClientRect(),u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;return [u,v,(u-0.5)*G.W,(0.5-v)*G.H]};
+ed.addEventListener('pointerdown',e=>{ed.setPointerCapture(e.pointerId);e.preventDefault();const q=edXY(e);edPt=q;if(S.tool==='inlet'){if(inside(q[2],q[3],G)){INL[cur().id]=[q[2],q[3]];DIRTY.add(cur().id);markCards();needMaps=true;edMsg('입구를 옮겼어요. 떨어진 공기길은 가까운 곳끼리 자동으로 이어요.')}return}ensureGrid();if(!GH)ghostTake(false);pushUndo();edDown=true;edPrev=q;if(S.tool==='air'){AIR=[[q[2],q[3]]];return}if(S.tool!=='dir')brushAt(q[2],q[3],0,0)});
+ed.addEventListener('pointermove',e=>{const q=edXY(e);edPt=q;if(edDown&&AIR){if(Math.hypot(q[2]-edPrev[2],q[3]-edPrev[3])>1.5&&inside(q[2],q[3],G)){AIR.push([q[2],q[3]]);edPrev=q}drawEd()}else if(edDown){brushAt(q[2],q[3],q[2]-edPrev[2],q[3]-edPrev[3]);if(Math.hypot(q[2]-edPrev[2],q[3]-edPrev[3])>1.5)edPrev=q}else drawEd()});
+const edUp=()=>{if(edDown&&AIR)commitAir();else if(edDown)edDirty=true;edDown=false};ed.addEventListener('pointerup',edUp);ed.addEventListener('pointercancel',edUp);ed.addEventListener('pointerleave',()=>{edPt=null;drawEd()});
+const TIP={dir:'붓을 긋는 방향이 그 자리의 공기길 방향이 돼요. 공기길은 그 방향을 따라 자동으로 깔려요.',room:'붓 크기만 한 넓은 공기방을 칠해요. 넓은 방은 같은 압력에서 먼저, 더 크게 부풀어요.',air:'긋는 선 그대로 공기길 한 줄을 놓아요. 굵기는 아래 슬라이더예요. 자동 공기길은 이 줄을 피해서 깔려요.',erase:'문지른 곳을 공기길 없는 벽으로 만들어요. 직접 그은 줄도 끊어요.',wide:'문지른 곳의 공기길을 넓혀요(벽이 얇아져요).',thin:'문지른 곳의 공기길을 좁혀요.',dense:'문지른 곳의 공기길 간격을 좁혀 촘촘하게 해요.',sparse:'문지른 곳의 공기길 간격을 넓혀 성기게 해요.',inlet:'누른 자리로 공기 입구를 옮겨요. 파란색이 짙을수록 입구에서 가까운 곳이에요.'};
+document.querySelectorAll('#edTools button').forEach(b=>b.onclick=()=>{S.tool=b.dataset.tool;document.querySelectorAll('#edTools button').forEach(q=>q.classList.toggle('primary',q===b));edMsg(TIP[S.tool]||'')});
+makeRow(document.getElementById('edRows'),{id:'brush',label:'붓 크기',min:5,max:90,step:1,unit:' mm'},()=>S.brush,v=>{S.brush=v});makeRow(document.getElementById('edRows'),{id:'bstr',label:'붓 세기',min:0.5,max:5,step:0.5,fmt:v=>'×'+(+v).toFixed(1)},()=>S.bstr,v=>{S.bstr=v});
+makeRow(document.getElementById('edRows'),{id:'cw',label:'긋는 공기길 굵기',min:2,max:40,step:0.5,unit:' mm'},()=>S.cw,v=>{S.cw=v});
+makeRow(document.getElementById('edRows'),{id:'edsp',label:'공기길 간격 (전체)',min:3,max:16,step:0.5,unit:' mm'},()=>S.sp,v=>{S.sp=v;const el=document.getElementById('c_sp');if(el){el.value=v;el.dispatchEvent(new Event('sync'))}},()=>{drawThumbs();restart()});
+{const sel=document.getElementById('edFrom');for(const p of PATTERNS)if(p.shape==='circle'&&p.id!=='draw'){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.append(o)}sel.value='flower';
+ document.getElementById('edGhost').onclick=()=>{if(ghostTake(true))edMsg('지금 모양을 비교 기준으로 잡았어요. 주황 그물이 기준 모양이에요.')};document.getElementById('edGhostX').onclick=()=>{ghostClear();edMsg('비교 기준을 지웠어요.')};
+ document.getElementById('edLoad').onclick=()=>{ensureGrid();pushUndo();grImport(sel.value);touch()};document.getElementById('edClear').onclick=()=>{ensureGrid();pushUndo();GR.phi.fill(0);touch()}}
+/* 템플릿 고치기: 되돌리기 · 덮어쓰기 저장 · 원래대로 */
+const UNDO=[];const edMsgEl=document.getElementById('edMsg'),edMsg=t=>{edMsgEl.textContent=t};
+function markCards(){for(const p of PATTERNS){const b=document.getElementById('pat_'+p.id);if(!b)continue;const t=DIRTY.has(p.id)?'고치는 중':(SAVED.has(p.id)?'내 저장본':'');if(t)b.dataset.ed=t;else delete b.dataset.ed}}
+function touch(){DIRTY.add(cur().id);markCards();edDirty=true}
+function ensureGrid(){const id=cur().id,was=isGrid(cur())&&!!GRS[id];useGrid(id);if(!was)markCards()}
+function pushUndo(){UNDO.push({c:GR.c.slice(),s:GR.s.slice(),phi:GR.phi.slice(),sp:GR.sp.slice(),man:JSON.stringify(GR.g.man),rooms:JSON.stringify(GR.g.rooms)});if(UNDO.length>40)UNDO.shift()}
+function undo(){const u=UNDO.pop();if(!u){edMsg('되돌릴 것이 없어요.');return}GR.c.set(u.c);GR.s.set(u.s);GR.phi.set(u.phi);GR.sp.set(u.sp);GR.g.man=JSON.parse(u.man);GR.g.rooms=JSON.parse(u.rooms);touch();edMsg('한 번 되돌렸어요.')}
+const SKEY='baromorph_templates_v1';let store=null;
+function localStore(){const read=()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'{}')}catch(e){return {}}};return {kind:'이 브라우저에',async list(){const o=read();return Object.keys(o).map(id=>({id,...o[id]}))},async put(id,obj){const o=read();o[id]=obj;localStorage.setItem(SKEY,JSON.stringify(o))},async del(id){const o=read();delete o[id];localStorage.setItem(SKEY,JSON.stringify(o))}}}
+const enc=a=>{let t='';for(let i=0;i<a.length;i++)t+=String.fromCharCode(a[i]);return btoa(t)},dec=t=>{const b=atob(t),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+async function saveTpl(){const p=cur();if(!GRS[p.id]&&!INL[p.id]){edMsg('고친 내용이 없어요. 그림판에서 먼저 고쳐 보세요.');return}ensureGrid();const n=GR.n,c=new Uint8Array(n*n),s2=new Uint8Array(n*n),ph=new Uint8Array(n*n),g=GRS[p.id];for(let i=0;i<n*n;i++){c[i]=Math.round((clamp(g.c[i],-1,1)+1)*127.5);s2[i]=Math.round((clamp(g.s[i],-1,1)+1)*127.5);ph[i]=Math.round(clamp(g.phi[i],0,1)*255)}
+  try{await store.put(p.id,{n,c:enc(c),s:enc(s2),phi:enc(ph),sp:enc(Uint8Array.from(g.sp,v=>Math.round(clamp(v,0,2.5)*100))),man:JSON.stringify(g.man.map(L=>L.map(q=>[+q[0].toFixed(1),+q[1].toFixed(1),+q[2].toFixed(1)]))),rooms:JSON.stringify(g.rooms.map(q=>q.map(v=>+v.toFixed(1)))),inlet:INL[p.id]?INL[p.id].map(v=>v.toFixed(1)).join(','):'',name:p.name,ts:Date.now()});SAVED.add(p.id);DIRTY.delete(p.id);markCards();edMsg('「'+p.name+'」에 덮어써서 '+store.kind+' 저장했어요.')}catch(e){edMsg('저장하지 못했어요: '+(e&&e.message||'오류'))}}
+async function restoreTpl(){const p=cur();if(!GRS[p.id]&&!SAVED.has(p.id)&&!INL[p.id]){edMsg('이미 원래 패턴이에요.');return}delete GRS[p.id];delete INL[p.id];DIRTY.delete(p.id);UNDO.length=0;const had=SAVED.delete(p.id);markCards();restart();try{if(had)await store.del(p.id);edMsg('「'+p.name+'」을 원래대로 돌렸어요'+(had?' (저장본도 지웠어요).':'.'))}catch(e){edMsg('화면은 원래대로 돌렸지만 저장본은 지우지 못했어요.')}}
+async function initStore(){store=localStore();try{if(window.claude&&window.claude.use){const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);const uid=db&&user?await user.id():null;if(db&&uid){const col=db.doc('data/users/'+uid+'/baromorph').collection('templates');
+      store={kind:'내 계정에',async list(){const q=await col.get();return q.docs.map(d=>({id:d.id,...d.data()}))},async put(id,obj){await col.doc(id).set(obj)},async del(id){await col.doc(id).delete()}}}}}catch(e){}
+  try{const l=await store.list(),n=GR.n;let hit=false;for(const t of l)if(t&&t.kind==='outline'&&t.bits&&t.w>2&&t.h>2)SOUT.set(t.id,{kind:'outline',name:t.name||'외형',w:t.w,h:t.h,bits:t.bits,ts:t.ts||0});fillOutSel();for(const t of l){if(!t||!t.c||t.n!==n||!PATTERNS.find(p=>p.id===t.id)||DIRTY.has(t.id))continue;const c=dec(t.c),s2=dec(t.s),ph=dec(t.phi),g=newGrid();for(let i=0;i<n*n;i++){g.c[i]=c[i]/127.5-1;g.s[i]=s2[i]/127.5-1;g.phi[i]=ph[i]/255}if(t.sp){const q=dec(t.sp);for(let i=0;i<n*n;i++)g.sp[i]=q[i]/100}try{if(t.man)g.man=JSON.parse(t.man);if(t.rooms)g.rooms=JSON.parse(t.rooms)}catch(e){}if(t.inlet){const q=t.inlet.split(',').map(Number);if(q.length===2&&q.every(isFinite))INL[t.id]=q}GRS[t.id]=g;SAVED.add(t.id);if(t.id===S.pat)hit=true}markCards();if(hit)restart()}catch(e){}}
+document.getElementById('outSave').onclick=saveOutline;document.getElementById('outDel').onclick=delOutline;document.getElementById('outSaved').onchange=e=>{if(e.target.value)pickOutline(e.target.value)};
+document.getElementById('edUndo').onclick=undo;document.getElementById('edSave').onclick=saveTpl;document.getElementById('edOrig').onclick=restoreTpl;
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&editable(cur())&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
+let last=performance.now(),hudT=0;
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(needRebuild){needRebuild=false;needNeedles=false;rebuild()}if(needNeedles){needNeedles=false;buildNeedles()}
+  if(run.dance){run.t+=dt;run.T=Math.sin(TAU*run.t/S.period);run.target=run.T;progIn.value=run.T}
+  else if(!dragging){const rate=dt/S.dur;if(run.T<run.target)run.T=Math.min(run.target,run.T+rate);else if(run.T>run.target)run.T=Math.max(run.target,run.T-rate);progIn.value=run.T}
+  progOut.textContent=(run.T<0?'빨기 ':'')+pct(Math.abs(run.T));if(run.T===run.target&&!run.dance)run.settle+=dt;else run.settle=0;if(run.settle<6)stepPhysics();
+  if(S.clear!==clearOn)needMaps=true;if(needMaps){needMaps=false;drawTexture();if(isGrid(cur()))computeField();refreshDisplayStatic();buildInlet();needNeedles=true;drawPlan();drawEd();run.settle=0}if(edDirty&&now-edLast>160){edDirty=false;edLast=now;genLines();drawTexture();computeField();refreshDisplayStatic();needNeedles=true;drawPlan();drawEd();run.settle=0}updateDisplay();updateInlet();const st=updateNeedles();hudT+=dt;if(hudT>0.15){hudT=0;hud(st)}ctl.update();renderer.render(scene,cam);requestAnimationFrame(frame)}
+addEventListener('resize',()=>drawPlan());resize();themeBg();selectPattern('saddle');initStore();
+window.__sim={S,PV,run,GR,GRS,INL,brushAt,get OUT(){return OUT},get FLOW(){return FLOW},get LINES(){return LINES},get M(){return M},get ND(){return ND},selectPattern,restart,setDance,get needN(){return needNeedles},set needN(v){needNeedles=v}};
+requestAnimationFrame(frame);
+window.__dbg={DSP:()=>DSP,BM:()=>BM,wOf,aAt,updateDisplay,stepPhysics,updateNeedles};
+
+</script>
+
+</body></html>

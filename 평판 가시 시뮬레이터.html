@@ -1,0 +1,477 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>평판 가시 시뮬레이터</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 왼쪽 조절 패널, 오른쪽 무대(계기·단면·발판이 떠 있음). 좁은 화면에서는 무대 위, 패널 아래. */
+:root{
+  --bg:#f2f1ee; --panel:#fbfaf8; --fg:#1c1a18; --muted:#6d6862; --line:#dedad4;
+  --accent:#ec6c10; --stage:#e3e0db; --chip:#edeae5; --card:#ffffff; --table:#d6d2cc; --ink:#2a2826;
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121110; --panel:#191817; --fg:#eceae6; --muted:#9a948c; --line:#2e2b28;
+  --accent:#ff8833; --stage:#0d0c0b; --chip:#242220; --card:#201e1c; --table:#1a1917; --ink:#e4e1dc; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121110; --panel:#191817; --fg:#eceae6; --muted:#9a948c; --line:#2e2b28;
+  --accent:#ff8833; --stage:#0d0c0b; --chip:#242220; --card:#201e1c; --table:#1a1917; --ink:#e4e1dc; color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:13px;margin:0}
+.app{display:grid;grid-template-columns:372px minmax(0,1fr);height:100%}
+.panel{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;
+  padding-block:18px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:16px}
+.panel h1{font-size:17px;font-weight:600;margin:0 0 4px;text-wrap:balance}
+.lede{color:var(--muted);margin:0 0 14px;line-height:1.55}
+.forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 6px 7px;cursor:pointer;
+  display:flex;flex-direction:column;gap:3px;text-align:left;min-width:0}
+.card canvas{width:100%;aspect-ratio:1.5;display:block;border-radius:4px;background:var(--chip)}
+.card b{font-weight:600;font-size:12px}
+.card span{color:var(--muted);font-size:10.5px;line-height:1.3}
+.card:hover,.card:focus-visible{border-color:var(--accent);outline:none}
+.card.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+h3{font-size:11px;letter-spacing:.08em;color:var(--muted);font-weight:600;
+  margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;margin-bottom:9px}
+.row output{font-family:var(--mono);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:0}
+.row select{grid-column:1/-1;font:inherit;color:var(--fg);background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:5px 6px}
+.row .hint{grid-column:1/-1;color:var(--muted);font-size:11px;line-height:1.45}
+.row.chk{grid-template-columns:auto 1fr}
+.row.chk input{accent-color:var(--accent);margin:0}
+.row.chk .hint{grid-column:1/-1}
+.btns[hidden]{display:none}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.btns button,.views button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--chip);color:var(--fg);border-radius:6px;padding:5px 9px;cursor:pointer}
+.btns button:focus-visible,.views button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btns button.on,.views button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.note{color:var(--muted);font-size:11.5px;line-height:1.55;background:var(--chip);border-radius:6px;padding:9px 10px;margin-top:14px}
+.note b{color:var(--fg);font-weight:600}
+.pre{color:var(--muted);font-size:11.5px;line-height:1.5;margin:8px 0 0;min-height:3em}
+.stage{position:relative;background:var(--stage);min-width:0;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#view.draw{cursor:crosshair}
+.float{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.hud{right:max(14px,env(safe-area-inset-right,0px));top:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;width:212px}
+.hud canvas{display:block;margin:0 auto}
+.stats{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12px}
+.stats b{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+.inset{left:14px;bottom:14px;padding:8px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.inset span{font-size:11px;color:var(--muted)}
+.pedal{left:50%;transform:translateX(-50%);bottom:14px;padding:8px 12px;display:flex;gap:10px;align-items:center;width:min(430px,calc(100% - 700px))}
+.pedal button{font:inherit;font-weight:600;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;padding:8px 14px;cursor:pointer;white-space:nowrap;touch-action:none;user-select:none}
+.pedal button.down{filter:brightness(.82)}
+.pedal input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.pedal label{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.pedal output{font-family:var(--mono);font-size:11.5px;color:var(--muted);width:3.1em;text-align:right}
+.views{left:14px;top:14px;padding:6px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 270px)}
+.tip{left:50%;top:58px;transform:translateX(-50%);padding:6px 10px;font-size:12px;color:var(--muted);pointer-events:none;max-width:60%;text-align:center}
+.tip[hidden]{display:none}
+@media (max-width:1180px){.pedal{width:calc(100% - 20px);bottom:8px}.inset{bottom:64px}}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr;grid-template-rows:72vh auto;height:auto}
+  .stage{height:72vh;order:-1}
+  .panel{border-right:0;border-top:1px solid var(--line);overflow:visible;padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .inset{display:none}
+  .hud{top:8px;right:8px;width:170px;padding:8px}
+  .views{top:8px;left:8px;max-width:calc(100% - 190px)}
+}
+</style>
+
+<div class="app">
+  <aside class="panel" aria-label="조절 패널">
+    <h1>평판 가시 시뮬레이터</h1>
+    <p class="lede">칸이 벌어지지 않는 평평한 판입니다. 공기길이 부풀면 그 위의 짧은 팔을 밀어 올려 가시가 서요. 공기길의 모양과 폭이 어느 가시가 얼마나 서는지를 정합니다.</p>
+    <div class="forms" id="forms"></div>
+    <p class="pre" id="preHint"></p>
+    <div class="btns" id="drawBtns" hidden>
+      <button id="bDraw">공기길 그리기</button><button id="bUndo">마지막 줄 지우기</button><button id="bClear">모두 지우기</button>
+    </div>
+    <h3>공기길과 벽</h3>
+    <div id="ctlWall"></div>
+    <h3>가시와 팔</h3>
+    <div id="ctlNeedle"></div>
+    <h3>설치와 공기</h3>
+    <div id="ctlAir"></div>
+    <p class="note"><b>어디까지 믿어도 되나</b><br>가시 각도는 '벽이 부푼 높이'와 '팔·축 치수'로 정해지는 기하 계산이라, 치수는 그대로 믿어도 돼요. 벽이 부푸는 높이는 단순화한 식이어서 실제와 1.5~2배 차이 날 수 있어요. 폭 12 mm 길 하나짜리 시험 조각을 부풀려 높이를 재고, 화면의 값이 같아지도록 '실리콘 무름 보정'을 맞추세요.</p>
+  </aside>
+  <main class="stage">
+    <canvas id="view"></canvas>
+    <div class="float views" id="views"></div>
+    <div class="float tip" id="tip" hidden></div>
+    <div class="float hud" aria-live="off">
+      <canvas id="gauge" width="376" height="200" style="width:188px;height:100px"></canvas>
+      <div class="stats">
+        <span>선 가시 (80° 이상)</span><b id="hStand">0 / 0</b>
+        <span>가시 평균 각도</span><b id="hMean">0°</b>
+        <span>가장 부푼 높이</span><b id="hBulge">0 mm</b>
+        <span>벽 늘어남</span><b id="hStrain">0%</b>
+        <span>릴리프 밸브</span><b id="hRel">닫힘</b>
+      </div>
+    </div>
+    <div class="float inset"><span id="secT">단면 (공기길을 클릭해서 고르세요)</span><canvas id="sec"></canvas></div>
+    <div class="float pedal">
+      <button id="press" title="누르고 있는 동안 밟아요 (스페이스 키)">밟기</button>
+      <label for="ped">발판</label>
+      <input type="range" id="ped" min="0" max="1" step="0.005" value="0">
+      <output id="pedOut">0%</output>
+    </div>
+  </main>
+</div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+// ---------- 상수 (mm, kPa, mL) ----------
+const PATM=101.3, CD=0.62, RHO=1.2, VF=1357, TUBE_A=8, SW=150, SH=100, FMAX=52;
+const S={preset:'rows',E:1,t:1.6,ws:1,a:4,psi:35,f:0.5,L:18,pitch:3,side:'one',tilt:0,spring:false,orif:0.3,relief:30,wdraw:10,demo:false};
+let userPaths=[];
+// ---------- 공기길 형태 ----------
+const spiralPts=()=>{const o=[];for(let i=0;i<=120;i++){const u=i/120,ang=u*3*2*Math.PI,r=44-35*u;o.push([75+r*Math.cos(ang),50+r*Math.sin(ang)])}return o};
+const PRESETS={
+ rows:{name:'평행 세 줄',sub:'폭 8·12·16 mm',src:[8,50],
+  hint:'같은 압력인데 폭만 다릅니다. 넓은 길은 많이 부풀어 가시가 완전히 서고, 좁은 길은 덜 서요. 폭이 가장 쉬운 조절 다이얼이에요.',
+  make:()=>[[22,8],[50,12],[78,16]].map(([y,w])=>({pts:[[16,y],[140,y]],w,parent:null,side:1}))},
+ serp:{name:'구불구불 한 줄',sub:'공기길 하나가 왔다갔다',src:[8,14],
+  hint:'공기길 하나가 길게 이어져 한 번에 전부 서요. 같은 폭이면 모든 가시가 같이 서고, 줄 사이에 가시가 겹쳐서 빽빽하게 보여요.',
+  make:()=>[{pts:[[16,14],[134,14],[134,32],[16,32],[16,50],[134,50],[134,68],[16,68],[16,86],[134,86]],w:9,parent:null,side:1}]},
+ fern:{name:'고사리',sub:'줄기에서 가지, 끝은 좁게',src:[75,98],
+  hint:'가지가 아래에서 위로 갈수록 짧고 좁아져서, 아래 가지 가시가 더 크게 서고 위쪽은 덜 서요. 폭이 좁아질수록 각도가 단계적으로 작아지는 걸 볼 수 있어요.',
+  make:()=>{const d=[{pts:[[75,94],[75,8]],w:8,parent:null,side:0}];for(let k=0;k<8;k++){const y=84-k*9.5,l=46-k*4.8,w=15-k*1.2;[1,-1].forEach(sg=>d.push({pts:[[75,y],[75+sg*l,y-4]],w,parent:{p:0,f:(94-y)/86},side:1}))}return d}},
+ spiral:{name:'나선',sub:'바깥에서 안으로 한 줄',src:[142,50],
+  hint:'나선 한 줄이 같은 폭으로 감겨 있어서 가시가 소용돌이 모양으로 일어서요. 폭을 바꾸면 줄 사이 간격이 바뀌지 않아도 선 정도가 달라집니다.',
+  make:()=>[{pts:[[142,50],...spiralPts()],w:11,parent:null,side:1}]},
+ radial:{name:'방사형',sub:'가운데에서 8갈래',src:[75,50],
+  hint:'가운데에서 퍼진 여덟 갈래입니다. 가시가 바람개비처럼 일제히 돌아서 서는 모습이 돼요.',
+  make:()=>{const d=[];for(let k=0;k<8;k++){const a=k*Math.PI/4,c=Math.cos(a),s=Math.sin(a);d.push({pts:[[75+10*c,50+10*s],[75+46*c,50+46*s]],w:13,parent:null,side:1})}return d}},
+ wave:{name:'파도',sub:'칸마다 바늘구멍으로 연결',src:[4,50],
+  hint:'공기 흐름은 거의 순식간이라, 순서를 만들려면 칸 사이에 바늘구멍(오리피스)을 둬야 합니다. 바늘구멍을 가늘게 하면 파도가 느리게 지나가요. 아래 "바늘구멍 지름"으로 조절하세요.',
+  make:()=>{const d=[];for(let i=0;i<7;i++){const x0=10+19*i;d.push({pts:[[x0,50],[x0+15,50]],w:14,parent:i?{p:i-1,f:1}:null,orifice:i>0,side:1})}return d}},
+ draw:{name:'직접 그리기',sub:'마우스로 공기길을 그려요',src:[8,50],
+  hint:'아래 "공기길 그리기"를 누르고 판 위에서 드래그하세요. 그린 줄마다 공기 입구(왼쪽 점)와 연결돼요. 폭은 "공기길 폭"으로 정해요. 같은 칸 안에서 폭만 바꿔도 가시가 서는 정도가 달라져요.',
+  make:()=>userPaths.map(p=>({pts:p.pts,w:p.w,parent:null,side:1,fixedW:true}))}
+};
+// ---------- 상태 ----------
+let nodes=[],paths=[],edges=[],needles=[],roots=[];
+const pump={n:PATM*VF,V:VF,p:0,x:0};
+let T=0,manual=false,holding=false,relOpen=0,sel=null,drawing=false,curDraw=null,drawMode=false;
+const view={yaw:-0.45,pitch:56,zoom:1};
+function resample(pts,ds){
+  const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  const len=cum[cum.length-1];if(len<ds*1.5)return null;
+  const m=Math.max(3,Math.round(len/ds)+1),out=[];let seg=0;
+  for(let k=0;k<m;k++){const s=len*k/(m-1);while(seg<cum.length-2&&cum[seg+1]<s)seg++;
+    const f=(s-cum[seg])/((cum[seg+1]-cum[seg])||1);
+    out.push({x:pts[seg][0]+(pts[seg+1][0]-pts[seg][0])*f,y:pts[seg][1]+(pts[seg+1][1]-pts[seg][1])*f,s})}
+  return {out,len,ds:len/(m-1)};
+}
+const smooth=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)};
+function build(){
+  nodes=[];paths=[];edges=[];needles=[];roots=[];sel=null;
+  const defs=PRESETS[S.preset].make();
+  defs.forEach((d,pi)=>{
+    const r=resample(d.pts,S.pitch);if(!r){paths.push(null);return}
+    const w=d.fixedW?d.w:d.w*S.ws,first=nodes.length,list=[];
+    r.out.forEach((q,k)=>{
+      const a=r.out[Math.max(0,k-1)],b=r.out[Math.min(r.out.length-1,k+1)];
+      let tx=b.x-a.x,ty=b.y-a.y;const tl=Math.hypot(tx,ty)||1;tx/=tl;ty/=tl;
+      const free=d.parent===null||d.parent===undefined||!d.orifice;
+      const startTaper=(d.orifice)?smooth(q.s/(0.8*w)):1;
+      const endTaper=smooth((r.len-q.s)/(0.8*w));
+      const nd={x:q.x,y:q.y,tx,ty,w,ds:r.ds,endf:Math.min(startTaper,endTaper),path:pi,k,n:0,p:0,V0:0.004,de:0,Vb:0,dVb:0,cap:0.004,Acs:0};
+      nd.n=PATM*nd.V0;list.push(nodes.length);nodes.push(nd)});
+    for(let k=0;k<list.length-1;k++)edges.push({i:list[k],j:list[k+1],type:'ch'});
+    paths.push({first,list,def:d,w,len:r.len});
+    if(d.parent){const pp=paths[d.parent.p];if(pp){const idx=pp.list[Math.round(d.parent.f*(pp.list.length-1))];edges.push({i:idx,j:list[0],type:d.orifice?'or':'link'})}}
+    else{edges.push({i:-1,j:list[0],type:'tube'});roots.push(list[0])}
+  });
+  refreshNodes();
+  nodes.forEach(nd=>{nd.n=PATM*(nd.V0)});
+  // 가시
+  paths.forEach((P,pi)=>{if(!P)return;const sides=P.def.side===0?[]:(S.side==='both'?[1,-1]:[P.def.side||1]);
+    P.list.forEach(ni=>{sides.forEach(sg=>needles.push({ni,sg,th:0,thg:0,key:''}))})});
+  const first=paths.find(P=>P);if(first)sel=first.list[Math.floor(first.list.length/2)];
+  $('tip').hidden=!(S.preset==='draw'&&!paths.some(P=>P));
+  $('tip').textContent='"공기길 그리기"를 누르고 이 판 위에서 드래그하세요';
+  $('secT').textContent=sel===null?'단면 (공기길을 클릭해서 고르세요)':'단면';
+}
+function refreshNodes(){
+  for(const nd of nodes){nd.kb=43.3*0.069*S.E*S.t**3/nd.w**4*1000;nd.km=32.5*0.069*S.E*S.t/nd.w**4*1000}
+  needles.forEach(n=>n.key='');
+}
+// ---------- 벽이 부푸는 높이 ----------
+function bulgeAt(nd,p){
+  let d=0,dd;
+  if(p>1e-6){d=Math.min(p/nd.kb,Math.cbrt(p/nd.km));for(let i=0;i<8;i++)d-=(nd.kb*d+nd.km*d*d*d-p)/(nd.kb+3*nd.km*d*d)}
+  dd=1/(nd.kb+3*nd.km*d*d);
+  nd.d=d;nd.de=d*nd.endf;nd.Vb=nd.w*nd.ds*nd.de/2/1000;nd.dVb=nd.w*nd.ds*nd.endf/2/1000*dd;
+}
+function solveNode(nd){
+  let p=nd.p;
+  for(let k=0;k<6;k++){bulgeAt(nd,p);const n=(PATM+p)*(nd.V0+nd.Vb),cap=nd.V0+nd.Vb+(PATM+p)*nd.dVb;p+=(nd.n-n)/cap;if(p<0)p=0}
+  bulgeAt(nd,p);nd.p=p;nd.cap=nd.V0+nd.Vb+(PATM+p)*nd.dVb;nd.Acs=nd.w*nd.de/2;nd.n=(PATM+p)*(nd.V0+nd.Vb);
+}
+function stepPhys(dt){
+  pump.V=VF*(1-0.7*pump.x);pump.p=pump.n/pump.V-PATM;
+  if(pump.p<0){pump.n=PATM*pump.V;pump.p=0}
+  if(pump.p>S.relief){pump.n=(PATM+S.relief)*pump.V;pump.p=S.relief;relOpen=1}
+  pump.cap=pump.V;
+  for(const e of edges){
+    const a=e.i<0?pump:nodes[e.i],b=nodes[e.j],dp=a.p-b.p;if(Math.abs(dp)<1e-5)continue;
+    const A=e.type==='tube'?TUBE_A:e.type==='or'?Math.PI*S.orif*S.orif/4:e.type==='link'?4:0.5*(a.Acs+b.Acs)+0.4;
+    const up=dp>0?a:b,dn_=dp>0?b:a;
+    let dn=(PATM+up.p)*CD*A*Math.sqrt(2*Math.abs(dp)*1000/RHO)*dt;
+    const ce=a.cap*b.cap/(a.cap+b.cap);dn=Math.min(dn,0.5*ce*Math.abs(dp));
+    up.n-=dn;dn_.n+=dn}
+  for(const nd of nodes)solveNode(nd);
+}
+// ---------- 가시 각도: 팔 끝이 부푼 면 위에 얹혀 있는 위치를 찾아요 ----------
+function solveTheta(w,de,xh,a,psi,L){
+  if(de<0.02)return 0;
+  const h0=a*Math.sin(psi),zs=x=>(x<=0||x>=w)?0:de*0.5*(1-Math.cos(2*Math.PI*x/w));
+  for(let k=0;k<=90;k++){
+    const th=k*Math.PI/180,ang=th-psi,xt=xh+a*Math.cos(ang),zt=h0+a*Math.sin(ang);
+    if(zt<zs(xt)-1e-6)continue;
+    const tn=Math.tan(Math.min(th,1.553));let ok=true;
+    for(let j=1;j<=10;j++){const x=xh+Math.max(0,Math.min(w-xh,L))*j/10;if(th<1.55&&h0+(x-xh)*tn<zs(x)-1e-6){ok=false;break}}
+    if(ok)return th}
+  return Math.PI/2;
+}
+const xhOf=w=>S.f*w-S.a*Math.cos(S.psi*Math.PI/180);
+function updateNeedles(dt){
+  const psi=S.psi*Math.PI/180,ret=Math.cos(S.tilt*Math.PI/180)+(S.spring?1:0);
+  for(const n of needles){
+    const nd=nodes[n.ni],key=nd.de.toFixed(3);
+    if(n.key!==key){n.key=key;n.thg=solveTheta(nd.w,nd.de,xhOf(nd.w),S.a,psi,S.L)}
+    if(n.thg>n.th)n.th+=(n.thg-n.th)*Math.min(1,14*dt);
+    else if(ret>0.2)n.th+=(n.thg-n.th)*Math.min(1,6*ret*dt);
+  }
+}
+// ---------- 그리기 도구 ----------
+let W=800,H=600,sc=4,DPR=1,ofy=0;
+const cv=$('view'),ctx=cv.getContext('2d');
+let CL={};
+function cssColors(){const g=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  CL={stage:g('--stage'),card:g('--card'),panel:g('--panel'),table:g('--table'),ink:g('--ink'),accent:g('--accent'),line:g('--line'),muted:g('--muted'),fg:g('--fg')}}
+function rgb(c){c=c.trim();if(c[0]==='#'){if(c.length===4)c='#'+[...c.slice(1)].map(x=>x+x).join('');return[1,3,5].map(i=>parseInt(c.slice(i,i+2),16))}const m=c.match(/[\d.]+/g);return m.slice(0,3).map(Number)}
+function mix(a,b,t){const A=rgb(a),B=rgb(b);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')})`}
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);fit()}
+let cxo=0;
+function fit(){const pr=view.pitch*Math.PI/180,hh=SW*Math.abs(Math.cos(view.yaw))+SH*Math.abs(Math.sin(view.yaw)),vv=(SW*Math.abs(Math.sin(view.yaw))+SH*Math.abs(Math.cos(view.yaw)))*Math.cos(pr)+(S.L*0.8+6)*Math.sin(pr)+10;
+  cxo=W>900?-96:0;sc=Math.min((W+cxo*2-40)/hh,(H-150)/vv)*view.zoom}
+let cyw=1,syw=0,cpt=1,spt=0;
+function proj(x,y,z){const X=x-SW/2,Y=y-SH/2,x1=X*cyw-Y*syw,y1=X*syw+Y*cyw;return[W/2+cxo+x1*sc,H/2+ofy+(y1*cpt-z*spt)*sc,y1*spt+z*cpt]}
+function line(a,b,col,wd,cap){ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=col;ctx.lineWidth=wd;ctx.lineCap=cap||'round';ctx.stroke()}
+function draw(){
+  const pr=view.pitch*Math.PI/180;cyw=Math.cos(view.yaw);syw=Math.sin(view.yaw);cpt=Math.cos(pr);spt=Math.sin(pr);fit();ofy=view.pitch>1?-24:-8;
+  ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=CL.stage;ctx.fillRect(0,0,W,H);
+  // 판
+  const cs=[[0,0],[SW,0],[SW,SH],[0,SH]];
+  for(let z=-4;z<=0;z+=1){ctx.beginPath();cs.forEach(([x,y],i)=>{const q=proj(x,y,z);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath();
+    ctx.fillStyle=z<0?mix(CL.table,CL.ink,0.45-0.05*z):mix(CL.card,CL.panel,0.4);ctx.fill();if(z===0){ctx.strokeStyle=CL.line;ctx.lineWidth=1;ctx.stroke()}}
+  // 공기 입구
+  const sp=PRESETS[S.preset].src,sq=proj(sp[0],sp[1],0);
+  for(const ni of roots){const nd=nodes[ni],q=proj(nd.x,nd.y,0);line(sq,q,mix(CL.table,CL.ink,0.5),Math.max(2,2.2*sc),'butt')}
+  ctx.beginPath();ctx.arc(sq[0],sq[1],Math.max(4,4*sc),0,7);ctx.fillStyle=CL.ink;ctx.fill();
+  // 공기길 (바닥 → 부푼 윗면)
+  const pn=Math.min(1,pump.p/S.relief);
+  for(const P of paths){if(!P)continue;
+    for(let k=0;k<P.list.length-1;k++){const a=nodes[P.list[k]],b=nodes[P.list[k+1]];
+      const lv=5;for(let l=0;l<=lv;l++){const f=l/lv,pa=proj(a.x,a.y,a.de*f),pb=proj(b.x,b.y,b.de*f);
+        const top=l===lv,col=top?mix(mix(CL.card,CL.table,0.35),CL.accent,0.18+0.82*Math.min(1,(a.p+b.p)/2/S.relief*1.1)):mix(mix(CL.table,CL.ink,0.55),CL.accent,0.5*f*Math.min(1,a.p/S.relief));
+        line(pa,pb,col,Math.max(1.5,P.w*sc*(top?0.92:1)),'butt')}}}
+  // 축(필라멘트) 과 받침 아치
+  const th0=S.psi*Math.PI/180,h0=S.a*Math.sin(th0);
+  const items=[];
+  for(const P of paths){if(!P)continue;const sides=P.def.side===0?[]:(S.side==='both'?[1,-1]:[P.def.side||1]);
+    for(const sg of sides){let prev=null;
+      for(let k=0;k<P.list.length;k++){const nd=nodes[P.list[k]],nx=-nd.ty,ny=nd.tx,xh=xhOf(nd.w),off=sg*(nd.w/2-xh);
+        const hx=nd.x+nx*off,hy=nd.y+ny*off,q=proj(hx,hy,h0);
+        if(prev)line(prev,q,mix(CL.table,CL.ink,0.7),Math.max(1.2,1.1*sc),'butt');prev=q;
+        if(k%7===3){const e1=proj(nd.x+nx*sg*nd.w/2,nd.y+ny*sg*nd.w/2,0),e2=proj(nd.x-nx*sg*nd.w/2,nd.y-ny*sg*nd.w/2,0);
+          line(e1,q,mix(CL.table,CL.ink,0.55),Math.max(1,0.9*sc));line(e2,q,mix(CL.table,CL.ink,0.55),Math.max(1,0.9*sc))}}}}
+  // 가시
+  for(const n of needles){
+    const nd=nodes[n.ni],nx=-nd.ty,ny=nd.tx,sg=n.sg,xh=xhOf(nd.w),off=sg*(nd.w/2-xh);
+    const hx=nd.x+nx*off,hy=nd.y+ny*off,dx=-nx*sg,dy=-ny*sg,th=n.th;
+    const tipx=hx+dx*S.L*Math.cos(th),tipy=hy+dy*S.L*Math.cos(th),tipz=h0+S.L*Math.sin(th);
+    const A=proj(hx,hy,h0),B=proj(tipx,tipy,tipz);
+    const ang=th-th0,armx=hx+dx*S.a*Math.cos(ang),army=hy+dy*S.a*Math.cos(ang),armz=h0+S.a*Math.sin(ang);
+    items.push({A,B,G0:proj(hx,hy,0),G1:proj(tipx,tipy,0),arm:proj(armx,army,armz),th,d:(A[2]+B[2])/2})}
+  items.sort((a,b)=>a.d-b.d);
+  for(const it of items){if(view.pitch>2)line(it.G0,it.G1,'rgba(0,0,0,0.12)',Math.max(1,0.85*sc),'butt')}
+  for(const it of items){
+    const t=Math.min(1,it.th/(Math.PI/2)),col=mix(CL.ink,CL.accent,Math.pow(t,0.8));
+    line(it.A,it.arm,mix(CL.ink,CL.accent,0.5*t),Math.max(1,0.7*sc),'round');
+    line(it.A,it.B,col,Math.max(1.2,0.85*sc),'round')}
+  // 선택 표시
+  if(sel!==null){const nd=nodes[sel],q=proj(nd.x,nd.y,nd.de);ctx.beginPath();ctx.arc(q[0],q[1],Math.max(6,nd.w*sc*0.55),0,7);ctx.strokeStyle=CL.accent;ctx.lineWidth=1.5;ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([])}
+  // 그리는 중
+  const dp=curDraw?[curDraw]:[];
+  for(const c of dp){ctx.beginPath();c.pts.forEach(([x,y],i)=>{const q=proj(x,y,0);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.strokeStyle=CL.accent;ctx.globalAlpha=.6;ctx.lineWidth=Math.max(2,S.wdraw*sc);ctx.lineJoin='round';ctx.stroke();ctx.globalAlpha=1}
+}
+// ---------- 단면 ----------
+const sec=$('sec'),sctx=sec.getContext('2d');let secDPR=0;
+function drawSection(){
+  const cw=300,ch=210;if(secDPR!==DPR){secDPR=DPR;sec.width=cw*DPR;sec.height=ch*DPR;sec.style.width=cw+'px';sec.style.height=ch+'px'}
+  sctx.setTransform(DPR,0,0,DPR,0,0);sctx.clearRect(0,0,cw,ch);
+  if(sel===null){return}
+  const nd=nodes[sel],w=nd.w,de=nd.de,a=S.a,psi=S.psi*Math.PI/180,xh=xhOf(w),h0=a*Math.sin(psi);
+  const needle=needles.find(n=>n.ni===sel),th=needle?needle.th:0;
+  const xmin=-14,xmax=Math.max(w+12,S.L*Math.cos(0)+xh+2),zmin=-5,zmax=Math.max(S.L+h0+2,14);
+  const s=Math.min((cw-16)/(xmax-xmin),(ch-16)/(zmax-zmin)),ox=8-xmin*s,oz=ch-8+zmin*s;
+  const X=x=>ox+x*s,Z=z=>oz-z*s;
+  const zf=x=>(x<=0||x>=w)?0:de*0.5*(1-Math.cos(2*Math.PI*x/w));
+  const land=mix(CL.table,CL.ink,0.15);
+  // 판 두께 3mm
+  sctx.fillStyle=land;sctx.fillRect(X(xmin),Z(0),X(0)-X(xmin),3*s);sctx.fillRect(X(w),Z(0),X(xmax)-X(w),3*s);
+  // 공기방
+  sctx.beginPath();sctx.moveTo(X(0),Z(-3));for(let i=0;i<=40;i++){const x=w*i/40;sctx.lineTo(X(x),Z(zf(x)-S.t))}sctx.lineTo(X(w),Z(-3));sctx.closePath();
+  sctx.fillStyle=mix(CL.card,CL.accent,0.12+0.6*Math.min(1,nd.p/S.relief));sctx.fill();
+  // 얇은 윗벽
+  sctx.beginPath();for(let i=0;i<=40;i++){const x=w*i/40;i?sctx.lineTo(X(x),Z(zf(x))):sctx.moveTo(X(x),Z(zf(x)))}
+  for(let i=40;i>=0;i--){const x=w*i/40;sctx.lineTo(X(x),Z(zf(x)-S.t))}sctx.closePath();sctx.fillStyle=mix(CL.ink,CL.card,0.25);sctx.fill();
+  // 뒷면 천
+  sctx.beginPath();sctx.moveTo(X(xmin),Z(-3));sctx.lineTo(X(xmax),Z(-3));sctx.strokeStyle=CL.muted;sctx.lineWidth=1.5;sctx.stroke();
+  // 아치 받침
+  const hx=X(xh),hz=Z(h0);sctx.strokeStyle=mix(CL.table,CL.ink,0.55);sctx.lineWidth=1.5;
+  sctx.beginPath();sctx.moveTo(X(0),Z(0));sctx.lineTo(hx,hz);sctx.lineTo(X(w),Z(0));sctx.stroke();
+  // 가시 (눕힌 모습은 점선)
+  sctx.setLineDash([3,3]);sctx.strokeStyle=CL.muted;sctx.lineWidth=1;sctx.beginPath();sctx.moveTo(hx,hz);sctx.lineTo(X(xh+S.L),hz);sctx.stroke();sctx.setLineDash([]);
+  const tx=xh+S.L*Math.cos(th),tz=h0+S.L*Math.sin(th),ang=th-psi,ax=xh+a*Math.cos(ang),az=h0+a*Math.sin(ang);
+  sctx.lineCap='round';sctx.lineWidth=Math.max(2,1.6*s);sctx.strokeStyle=mix(CL.ink,CL.accent,Math.min(1,th/(Math.PI/2)));
+  sctx.beginPath();sctx.moveTo(hx,hz);sctx.lineTo(X(tx),Z(tz));sctx.stroke();
+  sctx.beginPath();sctx.moveTo(hx,hz);sctx.lineTo(X(ax),Z(az));sctx.stroke();
+  sctx.beginPath();sctx.arc(hx,hz,Math.max(2.5,0.9*s),0,7);sctx.fillStyle=CL.fg;sctx.fill();
+  sctx.fillStyle=CL.muted;sctx.font='11px '+getComputedStyle(document.body).fontFamily;
+  sctx.fillText(`폭 ${w.toFixed(1)} mm · 부푼 높이 ${de.toFixed(1)} mm · 가시 ${(th*57.3).toFixed(0)}°`,8,12);
+}
+function drawGauge(){
+  const g=$('gauge').getContext('2d'),w=376,h=200;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);
+  const cx=w/2,cy=170,r=118,a0=Math.PI*1.02,a1=Math.PI*1.98,bar=pump.p/100,fr=Math.min(1,bar/0.4);
+  g.lineCap='round';g.lineWidth=14;g.strokeStyle=CL.line;g.beginPath();g.arc(cx,cy,r,a0,a1);g.stroke();
+  g.strokeStyle=CL.fg;g.beginPath();g.arc(cx,cy,r,a0,a0+(a1-a0)*fr);g.stroke();
+  const rl=S.relief/100/0.4,ar=a0+(a1-a0)*rl;g.strokeStyle=CL.accent;g.lineWidth=3;g.beginPath();g.moveTo(cx+(r-14)*Math.cos(ar),cy+(r-14)*Math.sin(ar));g.lineTo(cx+(r+12)*Math.cos(ar),cy+(r+12)*Math.sin(ar));g.stroke();
+  g.fillStyle=CL.fg;g.textAlign='center';g.font='600 38px '+getComputedStyle(document.body).getPropertyValue('--mono');g.fillText(bar.toFixed(2),cx,cy-18);
+  g.fillStyle=CL.muted;g.font='15px '+getComputedStyle(document.body).getPropertyValue('--mono');g.fillText('bar',cx,cy+2);
+  [0,0.1,0.2,0.3,0.4].forEach(v=>{const a=a0+(a1-a0)*v/0.4;g.fillText(v.toFixed(1),cx+(r+30)*Math.cos(a),cy+(r+30)*Math.sin(a)+5)});
+}
+function updateHud(){
+  const N=needles.length;let st=0,sum=0,mb=0,me=0;
+  for(const n of needles){if(n.th>=80*Math.PI/180)st++;sum+=n.th}
+  for(const nd of nodes){mb=Math.max(mb,nd.de);const e=Math.PI*Math.PI*nd.de*nd.de/(4*nd.w*nd.w);me=Math.max(me,e)}
+  $('hStand').textContent=`${st} / ${N}`;$('hStand').style.color=st>0?'var(--accent)':'';
+  $('hMean').textContent=N?`${(sum/N*57.3).toFixed(0)}°`:'0°';$('hBulge').textContent=`${mb.toFixed(1)} mm`;
+  $('hStrain').textContent=`${(me*100).toFixed(0)}%`;$('hRel').textContent=relOpen?'열림 · 공기 빠짐':'닫힘';
+  $('pedOut').textContent=`${Math.round(pump.x*100)}%`;
+}
+// ---------- 조작 ----------
+function ctl(box,id,label,min,max,step,val,fmt,hint,cb,rebuild){
+  const row=document.createElement('div');row.className='row';
+  row.innerHTML=`<label for="c_${id}">${label}</label><output id="o_${id}"></output><input type="range" id="c_${id}" min="${min}" max="${max}" step="${step}" value="${val}">${hint?`<span class="hint">${hint}</span>`:''}`;
+  box.appendChild(row);const el=row.querySelector('input'),out=row.querySelector('output');
+  const upd=()=>{out.textContent=fmt(+el.value)};upd();
+  el.addEventListener('input',()=>{S[id]=+el.value;upd();if(cb)cb();if(rebuild)build();else refreshNodes()});
+}
+function sel_(box,id,label,opts,hint){
+  const row=document.createElement('div');row.className='row';
+  row.innerHTML=`<label for="c_${id}">${label}</label><select id="c_${id}">${opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>${hint?`<span class="hint">${hint}</span>`:''}`;
+  box.appendChild(row);const el=row.querySelector('select');el.value=S[id];
+  el.addEventListener('change',()=>{S[id]=isNaN(+el.value)?el.value:+el.value;if(id==='side')build()});
+}
+function chk(box,id,label,hint){
+  const row=document.createElement('div');row.className='row chk';
+  row.innerHTML=`<input type="checkbox" id="c_${id}"><label for="c_${id}">${label}</label>${hint?`<span class="hint">${hint}</span>`:''}`;
+  box.appendChild(row);const el=row.querySelector('input');el.checked=S[id];el.addEventListener('change',()=>{S[id]=el.checked})
+}
+ctl($('ctlWall'),'ws','공기길 폭 배율',0.6,1.5,0.05,1,v=>`${(v*100).toFixed(0)}%`,'넓을수록 많이 부풀어요. 폭 12 mm는 0.2 bar에서 약 4.6 mm 부풀어요.',null,true);
+ctl($('ctlWall'),'wdraw','그리기 폭',5,20,0.5,10,v=>`${v} mm`,'직접 그리기에서 새로 그릴 줄의 폭이에요.');
+ctl($('ctlWall'),'t','윗벽 두께',1.0,3.0,0.1,1.6,v=>`${v.toFixed(1)} mm`,'얇을수록 잘 부풀어요. 3 mm면 거의 안 부풀어요.');
+ctl($('ctlWall'),'E','실리콘 무름 보정',0.6,1.6,0.05,1,v=>`×${v.toFixed(2)}`,'1.0이 Ecoflex 00-30 기준이에요. 시험 조각에서 잰 높이에 맞추세요.');
+ctl($('ctlNeedle'),'a','팔 길이',2,8,0.25,4,v=>`${v} mm`,'팔이 부푼 높이와 비슷할 때 가시가 90°까지 서요. 팔이 길면 힘은 세지만 각도가 덜 나와요.');
+ctl($('ctlNeedle'),'psi','팔 처짐 각',15,60,1,35,v=>`${v}°`,'눕혔을 때 팔이 아래로 처진 각도예요.');
+ctl($('ctlNeedle'),'f','팔 끝 위치',0.25,0.75,0.01,0.5,v=>`폭의 ${(v*100).toFixed(0)}%`,'팔 끝이 공기길 폭의 어디에 얹히는지예요. 중앙(50%)이 가장 많이 올라가요.');
+ctl($('ctlNeedle'),'L','가시 길이',10,40,1,18,v=>`${v} mm`);
+ctl($('ctlNeedle'),'pitch','가시 간격',2,6,0.5,3,v=>`${v} mm`,null,null,true);
+sel_($('ctlNeedle'),'side','가시 방향',[['one','한쪽'],['both','양쪽']]);
+ctl($('ctlAir'),'tilt','판 기울기',0,90,1,0,v=>v===0?'눕힘':v===90?'벽에 세움':`${v}°`,'눕히면 가시가 자기 무게로 내려와요. 벽에 세우면 무게가 안 도와줘서 안 내려와요.');
+chk($('ctlAir'),'spring','복귀 고무띠 있음','가시를 내리는 고무띠예요. 벽에 세울 때는 꼭 있어야 해요.');
+ctl($('ctlAir'),'orif','바늘구멍 지름',0.1,1.5,0.05,0.3,v=>`${v.toFixed(2)} mm`,'파도 형태에서 칸 사이를 잇는 구멍이에요. 가늘수록 파도가 느려요.');
+sel_($('ctlAir'),'relief','릴리프 밸브',[[20,'0.2 bar'],[30,'0.3 bar'],[40,'0.4 bar']]);
+chk($('ctlAir'),'demo','자동으로 밟았다 떼기');
+// 형태 카드
+const formsBox=$('forms');
+function thumb(cnv,key){const c=cnv.getContext('2d');const w=cnv.width=240,h=cnv.height=160;c.clearRect(0,0,w,h);
+  const g=getComputedStyle(document.documentElement),ink=g.getPropertyValue('--ink').trim(),acc=g.getPropertyValue('--accent').trim();
+  const saved=S.preset;const defs=key==='draw'?[]:PRESETS[key].make();const k=Math.min(w/SW,h/SH)*0.9,ox=(w-SW*k)/2,oy=(h-SH*k)/2;
+  defs.forEach(d=>{c.beginPath();d.pts.forEach(([x,y],i)=>{i?c.lineTo(ox+x*k,oy+y*k):c.moveTo(ox+x*k,oy+y*k)});c.strokeStyle=ink;c.lineWidth=Math.max(2,d.w*k*0.7);c.lineJoin='round';c.stroke()});
+  if(key==='draw'){c.fillStyle=acc;c.font='bold 40px sans-serif';c.textAlign='center';c.fillText('✎',w/2,h/2+14)}
+}
+for(const key of Object.keys(PRESETS)){
+  const P=PRESETS[key],b=document.createElement('button');b.className='card';b.dataset.k=key;b.innerHTML=`<canvas></canvas><b>${P.name}</b><span>${P.sub}</span>`;
+  formsBox.appendChild(b);b.addEventListener('click',()=>selectPreset(key))}
+function selectPreset(key){
+  S.preset=key;document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',c.dataset.k===key));
+  $('preHint').textContent=PRESETS[key].hint;$('drawBtns').hidden=key!=='draw';
+  if(key!=='draw'){drawMode=false;$('bDraw').classList.remove('on');cv.classList.remove('draw')}
+  pump.x=0;T=0;manual=false;pump.n=PATM*pump.V;relOpen=0;build();syncPed();
+}
+function retheme(){cssColors();document.querySelectorAll('.card canvas').forEach(c=>thumb(c,c.parentElement.dataset.k))}
+$('bDraw').onclick=()=>{drawMode=!drawMode;$('bDraw').classList.toggle('on',drawMode);cv.classList.toggle('draw',drawMode);if(drawMode){view.pitch=0;view.yaw=0;setViewBtns();$('tip').hidden=true}};
+$('bUndo').onclick=()=>{userPaths.pop();build()};
+$('bClear').onclick=()=>{userPaths=[];build()};
+// 보기
+const vbox=$('views');
+[['top','위에서',()=>{view.pitch=0;view.yaw=0}],['obl','비스듬히',()=>{view.pitch=56;view.yaw=-0.45}],['low','낮게',()=>{view.pitch=78;view.yaw=-0.25}]].forEach(([id,t,fn])=>{
+  const b=document.createElement('button');b.textContent=t;b.dataset.id=id;b.onclick=()=>{fn();setViewBtns()};vbox.appendChild(b)});
+function setViewBtns(){const m=view.pitch<2?'top':view.pitch<67?'obl':'low';vbox.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.id===m))}
+// 마우스
+let drag=null;
+function worldFromScreen(e){const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;return[(sx-W/2-cxo)/sc+SW/2,(sy-H/2)/sc+SH/2]}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);
+  if(drawMode){const p=worldFromScreen(e);drawing=true;curDraw={pts:[p],w:S.wdraw};return}
+  drag={x:e.clientX,y:e.clientY,moved:0}});
+cv.addEventListener('pointermove',e=>{
+  if(drawing&&curDraw){const p=worldFromScreen(e),l=curDraw.pts[curDraw.pts.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])>3)curDraw.pts.push([Math.max(2,Math.min(SW-2,p[0])),Math.max(2,Math.min(SH-2,p[1]))]);return}
+  if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;
+  view.yaw+=dx*0.006;view.pitch=Math.max(0,Math.min(88,view.pitch-dy*0.3));setViewBtns()});
+cv.addEventListener('pointerup',e=>{
+  if(drawing&&curDraw){drawing=false;if(curDraw.pts.length>=4){userPaths.push(curDraw);curDraw=null;build()}else curDraw=null;return}
+  if(drag){if(drag.moved<5){const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;let best=null,bd=22*22;
+    for(let i=0;i<nodes.length;i++){const q=proj(nodes[i].x,nodes[i].y,nodes[i].de),d=(q[0]-sx)**2+(q[1]-sy)**2;if(d<bd){bd=d;best=i}}
+    if(best!==null){sel=best;$('secT').textContent='단면'}}drag=null}});
+cv.addEventListener('wheel',e=>{e.preventDefault();view.zoom=Math.max(0.5,Math.min(3,view.zoom*(e.deltaY>0?0.92:1.09)))},{passive:false});
+// 발판
+const press=$('press'),ped=$('ped');
+function syncPed(){ped.value=T}
+press.addEventListener('pointerdown',e=>{press.setPointerCapture(e.pointerId);holding=true;manual=false;press.classList.add('down')});
+const rel=()=>{holding=false;press.classList.remove('down')};
+press.addEventListener('pointerup',rel);press.addEventListener('pointercancel',rel);
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();if(!holding){holding=true;manual=false;press.classList.add('down')}}});
+addEventListener('keyup',e=>{if(e.code==='Space')rel()});
+ped.addEventListener('input',()=>{T=+ped.value;manual=true});
+let demoT=0;
+// ---------- 루프 ----------
+let last=performance.now(),frame=0;
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;frame++;
+  if(S.demo){demoT+=dt;const c=demoT%9;T=c<2.5?c/2.5:c<5?1:c<7?1-(c-5)/2:0;manual=true;syncPed()}
+  else if(!manual){T=holding?Math.min(1,T+0.9*dt):Math.max(0,T-1.6*dt);syncPed()}
+  const rate=pump.p<FMAX?1.2:0,tgt=T;
+  if(tgt>pump.x)pump.x=Math.min(tgt,pump.x+rate*dt);else pump.x=Math.max(tgt,pump.x-2.5*dt);
+  relOpen=0;const sub=36;for(let i=0;i<sub;i++)stepPhys(dt/sub);
+  updateNeedles(dt);
+  draw();drawGauge();if(frame%2===0){drawSection();updateHud()}
+  requestAnimationFrame(loop);
+}
+new ResizeObserver(resize).observe(cv);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',retheme);
+new MutationObserver(retheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+retheme();resize();setViewBtns();selectPreset('rows');
+window.__s={S,get nodes(){return nodes},get needles(){return needles},pump,setPed:v=>{T=v;manual=true;syncPed()},sel:i=>{sel=i},view,preset:selectPreset,solveTheta,rebuild:build};
+requestAnimationFrame(loop);
+</script>
+
+</body></html>

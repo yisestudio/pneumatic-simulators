@@ -1,0 +1,244 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>복어 가시 스튜디오</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#eef2f7; --panel:#f8fafc; --fg:#122033; --muted:#5b6b80; --line:#d3dce8;
+  --accent:#2563eb; --accent2:#0ea5e9; --stage:#dfe7f1; --chip:#e7edf5; --card:#ffffff; --table:#cdd7e4; --ok:#15803d; --bad:#b45309;
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0a111c; --panel:#0f1826; --fg:#e3ecf7; --muted:#8a9bb2; --line:#22304a;
+  --accent:#5b9bff; --accent2:#38bdf8; --stage:#070d17; --chip:#16233a; --card:#131f33; --table:#101a2a; --ok:#4ade80; --bad:#fbbf24; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0a111c; --panel:#0f1826; --fg:#e3ecf7; --muted:#8a9bb2; --line:#22304a;
+  --accent:#5b9bff; --accent2:#38bdf8; --stage:#070d17; --chip:#16233a; --card:#131f33; --table:#101a2a; --ok:#4ade80; --bad:#fbbf24; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:11.5px;margin:0;line-height:1.35}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%}
+.top{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px max(12px,env(safe-area-inset-right,0px)) 7px max(12px,env(safe-area-inset-left,0px));background:var(--panel);border-bottom:1px solid var(--line)}
+.top h1{font-size:14px;font-weight:600;margin:0 6px 0 0;white-space:nowrap}
+.f{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.f label{color:var(--muted)}
+select,button,input{font:inherit;color:inherit}
+select{background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:3px 5px;max-width:150px}
+button{background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:4px 8px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+input[type=range]{accent-color:var(--accent);margin:0;min-width:0}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 404px;min-height:0}
+.stage{position:relative;background:var(--stage);min-width:0;min-height:0;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.float{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.hud{right:10px;top:10px;padding:8px 10px;width:226px}
+.hud .name{font-weight:600;font-size:12.5px;margin-bottom:5px}
+.stats{display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+.stats span{color:var(--muted)}
+.stats b{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+.ok{color:var(--ok)!important}.bad{color:var(--bad)!important}
+.views{left:10px;top:10px;padding:5px;display:flex;gap:5px}
+.pedal{left:50%;transform:translateX(-50%);bottom:10px;padding:7px 10px;display:flex;gap:8px;align-items:center;width:min(560px,calc(100% - 20px))}
+.pedal .go{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;padding:7px 14px;touch-action:none;user-select:none}
+.pedal .go.down{filter:brightness(.8)}
+.pedal input{flex:1}
+.pedal output{font-family:var(--mono);color:var(--muted);width:5.2em;text-align:right}
+.msg{left:10px;bottom:62px;padding:6px 9px;max-width:min(430px,calc(100% - 20px));color:var(--muted)}
+.side{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:8px 10px 14px;min-height:0}
+.side h2{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--muted);margin:0 0 5px;display:flex;justify-content:space-between;align-items:center}
+.tools{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:5px}
+.tools button{padding:4px 2px;font-size:10.5px;line-height:1.2}
+.row2{display:flex;gap:5px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+.row2 label{color:var(--muted)}
+.row2 input[type=range]{width:78px}
+#ed{width:100%;aspect-ratio:1;display:block;border:1px solid var(--line);border-radius:6px;background:var(--card);touch-action:none;cursor:crosshair}
+.edinfo{color:var(--muted);margin:4px 0 8px;min-height:2.6em}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;margin-bottom:8px}
+.s{display:grid;grid-template-columns:1fr auto;gap:0 6px;align-items:center}
+.s label{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s output{font-family:var(--mono);font-size:10.5px;font-variant-numeric:tabular-nums}
+.s input{grid-column:1/-1;width:100%}
+.sep{border-top:1px solid var(--line);margin:8px 0 7px}
+.note{color:var(--muted);font-size:10.5px;line-height:1.5}
+.note b{color:var(--fg);font-weight:600}
+input[type=file]{display:none}
+@media (max-width:980px){
+  .app{height:auto}.main{grid-template-columns:1fr}
+  .stage{height:62vh}.side{border-left:0;border-top:1px solid var(--line);overflow:visible}
+  .hud{width:190px}.msg{display:none}
+}
+.main{grid-template-columns:minmax(0,1fr) 340px}
+.hud{width:250px}
+.warn{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);color:var(--bad);font-size:11px;line-height:1.45}
+.warn:empty{display:none}
+.grid1{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-bottom:6px}
+@media (max-width:820px){.main{grid-template-columns:1fr;grid-template-rows:minmax(300px,58vh) auto}.side{border-left:0;border-top:1px solid var(--line)}.hud{width:200px;font-size:10.5px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body><div class="app">
+<div class="top"><h1>복어 가시 스튜디오</h1>
+<div class="f"><label for="sBody">몸통</label><select id="sBody"><option value="tree">합친 가지</option><option value="claw">닭발 (꼬이는 몸통 + 발가락)</option><option value="petal">꽃잎 세 층</option><option value="ribbon">띠 다발</option><option value="trunk">꼬이는 몸통만</option><option value="ball">쭈글 공</option></select></div>
+<div class="f"><label for="sMech">가시 방식</label><select id="sMech"><option value="ylever">Y 삼발 지레 (늘어나면 섬)</option><option value="latch">기와 걸쇠 (한 번에 튐)</option><option value="cushion">밑동 쿠션 (둘째 공기줄)</option><option value="normal">법선 고정 (늘 서 있음)</option><option value="inverse">거꾸로 복어 (공에서만)</option></select></div>
+<button id="bPlay">▶ 부풀리기</button><button id="bNet" class="on" aria-pressed="true">Y 밑동 보기</button></div>
+<div class="main"><div class="stage"><canvas id="view"></canvas>
+<div class="float hud"><div class="name" id="hName"></div><div class="stats" id="hStats"></div><div class="warn" id="hWarn"></div></div>
+<div class="float pedal"><label for="rAir">공기</label><input type="range" id="rAir" min="0" max="1" step="0.005" value="0"><output id="oAir">0%</output><label for="rAir2" id="lAir2">둘째 줄</label><input type="range" id="rAir2" min="0" max="1" step="0.01" value="0" style="max-width:110px"><output id="oAir2" style="width:3em">0%</output></div></div>
+<div class="side">
+<h2>가시 배열</h2><div class="grid1" id="gArr"></div>
+<div class="sep"></div><h2>Y 삼발 지레 · 걸쇠</h2><div class="grid1" id="gY"></div>
+<div class="sep"></div><h2>꼬이는 몸통</h2><div class="grid1" id="gTr"></div>
+<div class="sep"></div><h2>발가락 · 꽃잎 · 띠</h2><div class="grid1" id="gRod"></div>
+<div class="sep"></div><h2>공</h2><div class="grid1" id="gBall"></div>
+<div class="sep"></div>
+<div class="note"><b>계산하는 것</b> · 가시 각도는 정해 둔 값이 아니라, 몸통이 변형될 때 가시 밑동 두 점 사이가 실제로 얼마나 벌어지는지 재서 지레 식으로 구해요. 발가락·꽃잎은 공기가 내는 휨 힘이 그 아래 무게를 버티는 데까지만 말려요. 공은 고무풍선 식으로 압력을 구해요. 몸통은 둘레로만 늘어나서, 몸통 가시의 결은 기본을 둘레 방향으로 두었어요(결 방향 0° 기준).<br><b>가정한 것</b> · Ecoflex 탄성 70 kPa, 밀도 1.07. 몸통 굵어짐 %, 꼬임 효율, 발가락 휨 계수(0.35), 띠 꼬임(35 kPa에서 208 mm당 130°, 예전 띠 계산)은 가정값이에요. 시험편으로 맞춰야 해요.<br><b>안 하는 것</b> · 부품끼리 부딪힘, 터짐은 계산하지 않아요. 공기 전에 늘어진 모양은 어림으로 그렸어요.</div>
+</div></div></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const $=id=>document.getElementById(id),V=(x,y,z)=>new THREE.Vector3(x,y,z),PI=Math.PI,rad=d=>d*PI/180,deg=r=>r*180/PI;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+const E=0.07,RHO=1.05e-5; // MPa, N/mm3 (실리콘)
+const S={body:'tree',mech:'ylever',air:0,air2:0,net:true,Ls:40,grad:.6,dens:1,grain:0,swirl:0,yh:5,yl:13,yd:14,latch:18,
+ trL:150,trR:17,alpha:30,eff:.6,swell:30,toeL:120,toeB:35,petL:70,ribL:120,pmax:30,ballR:50,ballT:2};
+// ---------- 장면 ----------
+const view=$('view'),renderer=new THREE.WebGLRenderer({canvas:view,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,5,6000),ctl=new OrbitControls(cam,view);ctl.enableDamping=true;
+{const k=new THREE.DirectionalLight(0xffffff,2.1);k.position.set(-300,500,600);scene.add(k);const r=new THREE.DirectionalLight(0xbcd3ff,1.3);r.position.set(500,100,-300);scene.add(r);scene.add(new THREE.HemisphereLight(0xffffff,0x56617a,1.5));const f=new THREE.DirectionalLight(0xfff2e0,.8);f.position.set(200,-200,500);scene.add(f)}
+const DS=THREE.DoubleSide;
+const mSil=new THREE.MeshPhysicalMaterial({color:0xe3e9ef,roughness:.5,clearcoat:.3,clearcoatRoughness:.5,sheen:.6,sheenColor:0xcfe0ff,side:DS});
+const mHorn=new THREE.MeshPhysicalMaterial({color:0xf5efe2,roughness:.18,clearcoat:1,clearcoatRoughness:.12});
+const mSilver=new THREE.MeshPhysicalMaterial({color:0xaab4c0,metalness:.25,roughness:.3,clearcoat:1,clearcoatRoughness:.1,side:DS});
+const mLeg=new THREE.LineBasicMaterial({color:0xb8a98a}),mWall=new THREE.LineBasicMaterial({color:0x5b6b80});
+const HG=(()=>{const g=new THREE.ConeGeometry(.5,1,9,6,false);g.translate(0,.5,0);const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setX(i,p.getX(i)+.22*y*y)}g.computeVertexNormals();return g})();
+let root=new THREE.Group();scene.add(root);
+function clear(){root.traverse(o=>{if(o.geometry&&o.geometry!==HG)o.geometry.dispose()});scene.remove(root);root=new THREE.Group();scene.add(root)}
+function surfMesh(P,s0,s1,ns,t0,t1,nt,mat){const A=new Float32Array((ns+1)*(nt+1)*3),I=[];for(let i=0;i<=ns;i++)for(let j=0;j<=nt;j++){const q=P(mix(s0,s1,i/ns),mix(t0,t1,j/nt)),k=3*(i*(nt+1)+j);A[k]=q.x;A[k+1]=q.y;A[k+2]=q.z}
+ for(let i=0;i<ns;i++)for(let j=0;j<nt;j++){const a=i*(nt+1)+j,b=a+1,c=a+nt+1,d=c+1;I.push(a,b,d,a,d,c)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(A,3));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);root.add(m);return m}
+function tubeMesh(pts,r,mat){const c=new THREE.CatmullRomCurve3(pts),m=new THREE.Mesh(new THREE.TubeGeometry(c,pts.length*3,r,10,false),mat);root.add(m);return m}
+function sph(p,r,mat,sy){const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),mat);m.position.copy(p);if(sy)m.scale.y=sy;root.add(m);return m}
+// ---------- 막대(몸통·발가락·꽃잎·띠)와 공 ----------
+const cf=F=>({p:F.p.clone(),e1:F.e1.clone(),e2:F.e2.clone(),e3:F.e3.clone()});
+const rot=(F,ax,a)=>{const x=ax.clone();F.e1.applyAxisAngle(x,a).normalize();F.e2.applyAxisAngle(x,a).normalize();F.e3.applyAxisAngle(x,a).normalize()};
+function frames(o,f){const n=o.n,ds=o.L/n,fr=[];let F=cf(o.root);for(let i=0;i<=n;i++){fr.push(cf(F));if(i==n)break;rot(F,F.e2,o.kb*f*ds);rot(F,F.e1,o.tw*ds);F.p.addScaledVector(F.e1,ds)}return fr}
+// 휨 힘이 그 아래 무게를 버티는가: 모든 지점에서 (무게 모멘트) ≤ (공기 휨 힘)
+function holds(o,fr){const n=o.n,ds=o.L/n;for(let i=0;i<n;i++){let mx=0,mz=0;for(let j=i;j<n;j++){const w=o.wt((j+.5)/n)*ds,rx=(fr[j].p.x+fr[j+1].p.x)/2-fr[i].p.x,rz=(fr[j].p.z+fr[j+1].p.z)/2-fr[i].p.z;mx+=rz*w;mz+=-rx*w}
+  const Mg=Math.abs(mx*fr[i].e2.x+mz*fr[i].e2.z);if(Mg>o.Mact(i/n)+1e-6)return false}return true}
+function makeRod(o){o.n=o.n||28;o.kb=o.kb||0;o.tw=o.tw||0;let f=1;if(o.kb&&o.Mact){if(!holds(o,frames(o,1))){let lo=0,hi=1;for(let k=0;k<9;k++){const m=(lo+hi)/2;holds(o,frames(o,m))?lo=m:hi=m}f=lo}}
+ const fr=frames(o,f),f0=frames({...o,kb:0,tw:0},0),n=o.n;
+ const at=(arr,s)=>{const x=clamp(s/o.L,0,1)*n,i=Math.min(n-1,Math.floor(x)),t=x-i,a=arr[i],b=arr[i+1];return {p:a.p.clone().lerp(b.p,t),e1:a.e1.clone().lerp(b.e1,t).normalize(),e2:a.e2.clone().lerp(b.e2,t).normalize(),e3:a.e3.clone().lerp(b.e3,t).normalize()}};
+ const sec=(arr,lw,lh)=>(s,th)=>{const F=at(arr,s),t=clamp(s/o.L,0,1);return F.p.addScaledVector(F.e2,o.W(t)*lw*Math.cos(th)).addScaledVector(F.e3,o.H(t)*lh*Math.sin(th))};
+ return {L:o.L,f,P:sec(fr,o.lw||1,o.lh||1),P0:sec(f0,1,1),C:s=>at(fr,s).p,frame:s=>at(fr,s),ms:1,rl:(s,th)=>{const t=clamp(s/o.L,0,1);return Math.max(1.5,Math.hypot(o.W(t)*Math.sin(th),o.H(t)*Math.cos(th)))},o}}
+function makeBall(c,R0,lam,fill){const f=(lv,fl)=>(s,th)=>{const r=R0*lv*(1-(1-fl)*(.34+.16*Math.sin(6*th+2*s)*Math.sin(5*s)));return V(c.x+r*Math.sin(s)*Math.cos(th),c.y+r*Math.cos(s),c.z+r*Math.sin(s)*Math.sin(th))};
+ return {ball:true,c,R0,lam,P:f(lam,fill),P0:f(1,1),C:()=>c.clone(),ms:1/R0,rl:s=>R0*Math.max(.2,Math.sin(s))}}
+function rodSites(r,th0,th1,edge){const pitch=15/S.dens,ns=Math.max(2,Math.round(r.L*.86/pitch)),out=[];for(let i=0;i<ns;i++){const s=r.L*(.08+.86*(i+.5)/ns),g=Math.sin(PI*(i+.5)/ns);if(edge){out.push([s,0,g],[s,PI,g]);continue}
+  const nt=Math.max(1,Math.round(r.rl(s,(th0+th1)/2)*(th1-th0)/pitch));for(let j=0;j<nt;j++)out.push([s,th0+(th1-th0)*(j+.5+(nt>1?(i%2?.25:-.25):0))/nt,g])}return out}
+function ballSites(b){const n=Math.max(8,Math.round(4*PI*b.R0*b.R0/Math.pow(17/S.dens,2))),out=[];for(let i=0;i<n;i++){const y=1-2*(i+.5)/n,s=Math.acos(y);out.push([clamp(s,.12,PI-.12),i*2.39996,Math.sin(s)])}return out}
+// ---------- 부품 만들기 ----------
+let parts=[],info={},latched=new Map();
+const DOWN=()=>({e1:V(0,-1,0),e2:V(1,0,0),e3:V(0,0,1)});
+function addRodMesh(r,nt){surfMesh(r.P,0,r.L,r.o.n,0,2*PI,nt||16,mSil)}
+function trunk(p,L,sign){const air=S.air,R=S.trR,lam=1+S.swell/100*air,tw=sign*S.eff*Math.tan(rad(S.alpha))/R*(1-1/lam);
+ const r=makeRod({root:{p:p.clone(),...DOWN()},L,n:30,W:()=>R,H:()=>R,lw:lam,lh:lam,tw});addRodMesh(r,28);const a=r.frame(0),b=r.frame(L);sph(a.p,R*lam,mSil,.45);sph(b.p,R*lam,mSil,.45);
+ // 비스듬한 공기방 벽(재료에 그려진 선)
+ for(let m=0;m<3;m++){const pts=[];for(let i=0;i<=40;i++){const s=L*i/40;pts.push(r.P(s,m*2*PI/3+sign*s*Math.tan(rad(S.alpha))/R).multiplyScalar(1))}const g=new THREE.BufferGeometry().setFromPoints(pts);root.add(new THREE.Line(g,mWall))}
+ parts.push({...r,name:'몸통',sites:rodSites(r,0,2*PI),ls:.85,g0:PI/2});info.twist=(info.twist||[]);info.twist.push(Math.abs(deg(tw*L)));return r}
+function bendRod(o){ // o:{root,L,Wf,Hf,beta,kind}
+ const p=S.air*S.pmax/1000,Wf=o.Wf,Hf=o.Hf,tp=o.taper||(t=>1-.45*t);let kfree,Mact,lh=1;
+ if(o.kind=='toe'){kfree=Math.min(.35*3*p/(E*Hf),1/(.9*Hf));Mact=t=>.25*p*Wf*tp(t)*Math.pow(Hf*tp(t),2);lh=1+.25*S.air}
+ else if(o.kind=='petal'){Mact=t=>3.75*p*Wf*Math.max(.25,tp(t));kfree=Math.min(Mact(.5)/(E*Wf*Hf*Hf*Hf/12),1/28);lh=1+.6*S.air}
+ else{kfree=.0126*(S.air*S.pmax/35);Mact=t=>3.75*p*Wf;lh=1+.5*S.air}
+ const b=rad(o.beta||0),wt0=RHO*Wf*Hf*(o.kind=='toe'?.6:.8)+(o.extra||0);
+ const r=makeRod({root:o.root,L:o.L,n:26,W:t=>Wf/2*tp(t),H:t=>Hf/2*tp(t),lh,kb:kfree*Math.cos(b),tw:kfree*Math.sin(b),wt:t=>wt0*tp(t)*tp(t),Mact:t=>Mact(t)*Math.cos(b)});addRodMesh(r,14);return r}
+function toes(F,sign){const n=5,spW=PI*S.Ls*S.Ls*.01/3*1.15e-3*9.81e-3; // 뿔 무게 근사(N) — 아래에서 mm당으로
+ for(let k=0;k<n;k++){const az=k/n*2*PI,rd=F.e2.clone().multiplyScalar(Math.cos(az)).addScaledVector(F.e3,Math.sin(az)),e1=F.e1.clone().addScaledVector(rd,.2).normalize(),e3=rd.clone().negate().addScaledVector(e1,rd.dot(e1)).normalize(),e2=e3.clone().cross(e1);
+  const beta=sign*S.toeB*[1,-.8,.6,-1,.4][k],L=S.toeL*[1,.92,1,.86,.95][k];
+  const r=bendRod({kind:'toe',root:{p:F.p.clone().addScaledVector(rd,S.trR*.55),e1,e2,e3},L,Wf:20,Hf:12,beta,extra:spW*2*S.dens/15});
+  parts.push({...r,name:'발가락',sites:rodSites(r,PI/2-.85,PI/2+.85),ls:1});(info.toe=info.toe||[]).push(r.f)}}
+function petals(tr,sgn){[.14,.5,.9].forEach((t,ti)=>{const F=tr.frame(tr.L*t),N=[7,8,7][ti];for(let k=0;k<N;k++){const az=k/N*2*PI+ti*.4,rd=F.e2.clone().multiplyScalar(Math.cos(az)).addScaledVector(F.e3,Math.sin(az)),e1=F.e1.clone().addScaledVector(rd,mix(.15,1.6,sst(0,.25,S.air))).normalize(),e3=rd.clone().addScaledVector(e1,-rd.dot(e1)).normalize(),e2=e3.clone().cross(e1);
+  const r=bendRod({kind:'petal',root:{p:F.p.clone().addScaledVector(rd,S.trR*(1+S.swell/100*S.air)),e1,e2,e3},L:S.petL,Wf:34,Hf:5,taper:t=>.35+.65*Math.pow(Math.sin(PI*clamp(.12+.8*t,0,1)),.7)});
+  parts.push({...r,name:'꽃잎',sites:rodSites(r,PI/2-.9,PI/2+.9),ls:.6});(info.pet=info.pet||[]).push(r.f)}})}
+function ribbon(p,k){const a=k*1.3,e2=V(Math.cos(a),0,Math.sin(a)),r=bendRod({kind:'rib',root:{p:p.clone(),e1:V(0,-1,0),e2,e3:V(0,-1,0).cross(e2).negate()},L:S.ribL*(.85+.3*((k*7)%5)/4),Wf:28,Hf:5,beta:(k%2?1:-1)*60,taper:t=>1-.4*t});
+ parts.push({...r,name:'띠',sites:rodSites(r,0,0,true),mech:'finger',ls:.7});(info.rib=info.rib||[]).push(Math.abs(deg(r.o.tw*r.L)))}
+function ball(c,R0){const air=S.air,netOn=S.mech=='ylever'||S.mech=='latch';let lam=1,fill=1;if(air<.25)fill=air/.25;else lam=1+(air-.25)/.75*.6;const lmax=(S.yh+S.yl)/S.yd*.985;let lim=false;if(netOn&&lam>lmax){lam=Math.max(1,lmax);lim=true}
+ const b=makeBall(c,R0,lam,fill);surfMesh(b.P,.001,PI-.001,40,0,2*PI,56,mSil);
+ if(S.mech=='inverse'){sph(c,R0*.3,mSilver);parts.push({...b,name:'공',sites:ballSites(b),mech:'inverse',ls:1})}else parts.push({...b,name:'공',sites:ballSites(b),ls:1});
+ info.ball={p:2*(E/3)*S.ballT/R0*(1/lam-Math.pow(lam,-7))*1000*(air<.25?0:1),lam,lim,fill}}
+function branch(w,y){const pts=[];for(let i=0;i<=24;i++){const t=i/24;pts.push(V(-w/2+w*t,y+26*Math.sin(PI*t),28*Math.sin(3*t)))}tubeMesh(pts,7,mSilver);return t=>{const x=clamp(t,0,1)*24,i=Math.min(23,Math.floor(x));return pts[i].clone().lerp(pts[i+1],x-i).add(V(0,-7,0))}}
+function buildBody(){parts=[];info={};const b=S.body;
+ if(b=='ball'){tubeMesh([V(0,S.ballR*1.9,0),V(0,S.ballR*.9,0)],4,mSilver);ball(V(0,0,0),S.ballR)}
+ else if(b=='trunk'){tubeMesh([V(0,150,0),V(0,75,0)],6,mSilver);trunk(V(0,75,0),S.trL,1)}
+ else if(b=='claw'){tubeMesh([V(0,190,0),V(0,120,0)],6,mSilver);const t=trunk(V(0,120,0),S.trL,1);toes(t.frame(t.L),1)}
+ else if(b=='petal'){tubeMesh([V(0,190,0),V(0,120,0)],6,mSilver);const t=trunk(V(0,120,0),S.trL*1.35,1);petals(t)}
+ else if(b=='ribbon'){const B=branch(460,90);for(let k=0;k<10;k++)ribbon(B(.06+.098*k),k)}
+ else{const B=branch(620,150);tubeMesh([B(.5).add(V(0,7,0)),B(.5).add(V(0,90,0))],6,mSilver);
+  let t=trunk(B(.16),S.trL,1);toes(t.frame(t.L),1);t=trunk(B(.84),S.trL*.85,-1);toes(t.frame(t.L),-1);t=trunk(B(.5),S.trL*1.35,1);petals(t);
+  [.04,.28,.72,.96].forEach((u,k)=>ribbon(B(u),k));[.37,.63].forEach((u,k)=>{const p=B(u),c=p.clone().add(V(0,-50-30*k-26,0));tubeMesh([p,p.clone().add(V(0,-50-30*k,0))],2.5,mSilver);ball(c,26)})}}
+// ---------- 가시 ----------
+function elevY(eps){const h=S.yh,l=S.yl,al=d=>deg(Math.acos(clamp((h*h+d*d-l*l)/(2*h*d),-1,1))),d=S.yd*(1+eps);return {el:clamp(7+al(S.yd)-al(Math.min(d,h+l)),0,88),lim:d>=h+l-1e-6}}
+function buildSpines(){const N=parts.reduce((a,p)=>a+p.sites.length,0),im=new THREE.InstancedMesh(HG,mHorn,Math.max(1,N)),is=new THREE.InstancedMesh(HG,mSil,Math.max(1,N));let ni=0,nsI=0;const M=new THREE.Matrix4(),legs=[];
+ let up=0,tot=0,se=0,nl=0,vol=0;const p_kpa=S.air*S.pmax;
+ parts.forEach((pt,pi)=>{const mech=pt.mech||(S.mech=='inverse'?'ylever':S.mech);pt.sites.forEach(([s,th,g],si)=>{
+  const q=pt.P(s,th),es=.6*pt.ms,et=.6/pt.rl(s,th),ts=pt.P(s+es,th).sub(pt.P(s-es,th)).normalize();let tt=pt.P(s,th+et).sub(q).normalize(),n=ts.clone().cross(tt).normalize();if(n.dot(q.clone().sub(pt.C(s)))<0)n.negate();tt=n.clone().cross(ts).normalize();
+  const gam=(pt.g0||0)+rad(S.grain)+S.swirl*(g-.5)*2,cg=Math.cos(gam),sg=Math.sin(gam),gd=ts.clone().multiplyScalar(cg).addScaledVector(tt,sg);
+  const L=S.Ls*(pt.ls||1)*(1-S.grad+S.grad*g),r=1.1+L*.05;let el=8,dir,sil=false;
+  const rs=s-S.yd*cg*pt.ms,rth=th-S.yd*sg/pt.rl(s,th)*(pt.P(s,th+et).sub(q).dot(tt)>0?1:-1),dn=pt.P(rs,rth).distanceTo(q),d0=pt.P0(rs,rth).distanceTo(pt.P0(s,th)),eps=dn/Math.max(1e-6,d0)-1;
+  if(mech=='inverse'){const v=q.clone().sub(pt.c).normalize(),Lf=pt.R0*1.72;M.makeBasis(...bas(v,V(0,1,0)));M.scale(V(5,Lf,5));M.setPosition(pt.c);im.setMatrixAt(ni++,M);tot++;if(Lf-q.distanceTo(pt.c)>12)up++;vol+=PI*6.25*Lf/3;return}
+  if(mech=='ylever'){const y=elevY(eps);el=y.el;if(y.lim)nl++}
+  else if(mech=='latch'){const k=pi+'_'+si,thr=S.latch/100;let open=latched.get(k)||false;if(eps>thr)open=true;else if(eps<thr-.05)open=false;latched.set(k,open);el=open?72:8}
+  else if(mech=='cushion')el=7+76*S.air2;else if(mech=='normal')el=85;
+  else if(mech=='finger'){sil=true;el=80}
+  dir=gd.clone().multiplyScalar(Math.cos(rad(el))).addScaledVector(n,Math.sin(rad(el)));
+  if(sil){const st=sst(0,8,p_kpa);dir.lerp(V(0,-1,0),(1-st)*.85).normalize();if(st>.6)up++}else{if(el>45)up++;vol+=PI*r*r*L/3}
+  tot++;se+=eps;M.makeBasis(...bas(dir,n));M.scale(V(2*r,L,2*r));M.setPosition(q);(sil?is:im).setMatrixAt(sil?nsI++:ni++,M);
+  if(S.net&&(mech=='ylever'||mech=='latch')){const hd=gd.clone().multiplyScalar(Math.cos(rad(el+115))).addScaledVector(n,Math.sin(rad(el+115))),h=q.clone().addScaledVector(hd,S.yh);legs.push(q,h);for(const sd of [-1,1]){const lt=sd*.45*S.yd;legs.push(h,pt.P(rs-lt*sg*pt.ms*0,rth+lt/pt.rl(s,th)*(cg||1)))}}})});
+ im.count=ni;is.count=nsI;im.instanceMatrix.needsUpdate=true;is.instanceMatrix.needsUpdate=true;root.add(im);root.add(is);
+ if(legs.length){const g=new THREE.BufferGeometry().setFromPoints(legs);root.add(new THREE.LineSegments(g,mLeg))}
+ return {up,tot,eps:tot?se/tot:0,nl,gram:vol*1.15e-3}}
+function bas(d,n){d=d.clone().normalize();let bx=n.clone().addScaledVector(d,-n.dot(d));if(bx.lengthSq()<1e-8){bx=V(1,0,0).addScaledVector(d,-d.x);if(bx.lengthSq()<1e-8)bx=V(0,0,1)}bx.normalize();return [bx,d,bx.clone().cross(d)]}
+// ---------- 계기판 ----------
+const NAME={tree:'합친 가지',claw:'닭발',petal:'꽃잎 세 층',ribbon:'띠 다발',trunk:'꼬이는 몸통',ball:'쭈글 공'};
+function hud(st){const rows=[],w=[],avg=a=>a.reduce((x,y)=>x+y,0)/a.length,pk=S.air*S.pmax,onlyBall=S.body=='ball';
+ if(!onlyBall)rows.push(['공기 압력',pk.toFixed(1)+' kPa']);
+ if(info.ball){rows.push(['공 압력(계산)',info.ball.fill<1?'펴지는 중':info.ball.p.toFixed(2)+' kPa'],['공 늘어남',Math.round((info.ball.lam-1)*100)+'%']);if(info.ball.lim)w.push('Y 그물이 팽팽해져 공이 더 안 커져요(복어 피부처럼 여기서 뻣뻣해짐).');else if(info.ball.lam>1.38)w.push('공은 38% 늘어난 뒤로는 압력을 안 올려도 커져요. 압력이 아니라 공기량으로 조절해야 해요.')}
+ if(info.twist)rows.push(['몸통 꼬임',Math.round(avg(info.twist))+'°']);
+ if(info.toe){const f=avg(info.toe);rows.push(['발가락 말림',Math.round(f*100)+'%',f<.6&&S.air>.3?'bad':'ok']);if(f<.6&&S.air>.3)w.push('발가락이 제 무게와 뿔 무게 때문에 다 못 말려요. 길이를 줄이거나 뿔을 줄이세요.')}
+ if(info.pet){const f=avg(info.pet);rows.push(['꽃잎 말림',Math.round(f*100)+'%',f<.6&&S.air>.3?'bad':'ok']);if(f<.6&&S.air>.3)w.push('꽃잎이 무게 때문에 다 못 닫혀요. 길이를 줄이세요.');if(pk>12)w.push('꽃잎 막(1.2 mm)은 12 kPa쯤에서 튈 수 있어요. 막을 두껍게 하거나 공기줄을 나누세요.')}
+ if(info.rib)rows.push(['띠 비틀림',Math.round(avg(info.rib))+'°']);
+ rows.push(['선 가시',st.up+' / '+st.tot],['밑동 늘어남(평균)',(st.eps*100).toFixed(1)+'%'],['SLA 가시 무게','약 '+st.gram.toFixed(0)+' g']);
+ if(S.mech=='ylever'){if(st.nl)w.push('지레 '+st.nl+'개가 끝까지 펴졌어요. 그 뒤로는 피부를 붙잡아요.');if(S.air>.9&&st.up<st.tot*.3&&!(S.body=='ribbon'))w.push('밑동이 충분히 안 벌어져 가시가 덜 서요. 뒷발을 짧게 하거나 단추 간격을 좁히면 같은 늘어남에 더 많이 서요.')}
+ if(S.mech=='inverse'&&!info.ball)w.push('거꾸로 복어는 공에서만 돼요. 다른 몸통은 Y 지레로 그렸어요.');
+ $('hName').textContent=NAME[S.body];$('hStats').innerHTML=rows.map(r=>`<span>${r[0]}</span><b class="${r[2]||''}">${r[1]}</b>`).join('');$('hWarn').innerHTML=w.join('<br>')}
+// ---------- 다시 그리기 ----------
+let dirty=true;function build(){clear();buildBody();hud(buildSpines())}
+function fit(){const d={tree:[0,40,900],claw:[0,-20,640],petal:[0,-10,640],ribbon:[0,10,720],trunk:[0,0,520],ball:[0,0,440]}[S.body];cam.position.set(d[2]*.25,d[1]+d[2]*.12,d[2]);ctl.target.set(0,d[1],0);ctl.update()}
+function size(){const w=view.clientWidth,h=view.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?44:30;cam.updateProjectionMatrix()}
+new ResizeObserver(size).observe(view);size();
+let play=0,t0=0;function loop(t){requestAnimationFrame(loop);if(play){const k=((t-t0)/1000)/6;if(k>=1){play=0;$('bPlay').textContent='▶ 부풀리기';S.air=0}else S.air=k<.5?k*2:2-k*2;$('rAir').value=S.air;$('oAir').textContent=Math.round(S.air*100)+'%';dirty=true}
+ if(dirty){dirty=false;try{build()}catch(e){console.error(e);$('hWarn').textContent='그리기 오류: '+e.message}}ctl.update();renderer.render(scene,cam)}
+// ---------- 조작 ----------
+function slider(par,key,label,min,max,step,fmt){const d=document.createElement('div');d.className='s';d.innerHTML=`<label for="r_${key}">${label}</label><output id="o_${key}"></output><input type="range" id="r_${key}" min="${min}" max="${max}" step="${step}" value="${S[key]}">`;$(par).appendChild(d);const r=d.querySelector('input'),o=d.querySelector('output'),up=()=>o.textContent=fmt(+r.value);r.addEventListener('input',()=>{S[key]=+r.value;up();dirty=true});up()}
+const mm=v=>v+' mm',pc=v=>Math.round(v*100)+'%',dg=v=>v+'°';
+slider('gArr','Ls','가시 길이 (가운데)',15,90,1,mm);slider('gArr','grad','크기 기울기',0,.9,.05,pc);slider('gArr','dens','촘촘함',.5,1.8,.05,v=>'×'+v.toFixed(2));slider('gArr','grain','결 방향',-90,90,5,dg);slider('gArr','swirl','결 소용돌이',-1.5,1.5,.1,v=>v.toFixed(1));
+slider('gY','yd','단추 간격',8,24,.5,mm);slider('gY','yh','뒷꿈치 팔',3,10,.5,mm);slider('gY','yl','뒷발 길이',8,24,.5,mm);slider('gY','latch','걸쇠가 풀리는 늘어남',3,45,1,v=>v+'%');
+slider('gTr','trL','몸통 길이',80,240,5,mm);slider('gTr','trR','몸통 반지름',10,30,1,mm);slider('gTr','alpha','공기방 벽 각도',0,55,1,dg);slider('gTr','swell','굵어짐 (가정)',5,60,1,v=>v+'%');slider('gTr','eff','꼬임 효율 (가정)',.1,1,.05,pc);
+slider('gRod','pmax','최대 압력',10,40,1,v=>v+' kPa');slider('gRod','toeL','발가락 길이',60,220,5,mm);slider('gRod','toeB','발가락 벽 각도',0,60,1,dg);slider('gRod','petL','꽃잎 길이',40,160,5,mm);slider('gRod','ribL','띠 길이',60,220,5,mm);
+slider('gBall','ballR','공 반지름',25,90,1,mm);slider('gBall','ballT','공 막 두께',1,4,.1,v=>v.toFixed(1)+' mm');
+$('rAir').addEventListener('input',e=>{S.air=+e.target.value;$('oAir').textContent=Math.round(S.air*100)+'%';dirty=true});
+$('rAir2').addEventListener('input',e=>{S.air2=+e.target.value;$('oAir2').textContent=Math.round(S.air2*100)+'%';dirty=true});
+const sync=()=>{const c=S.mech=='cushion';for(const id of ['rAir2','lAir2','oAir2'])$(id).style.display=c?'':'none'};
+$('sBody').addEventListener('change',e=>{S.body=e.target.value;latched.clear();fit();dirty=true});
+$('sMech').addEventListener('change',e=>{S.mech=e.target.value;latched.clear();sync();dirty=true});
+$('bNet').addEventListener('click',()=>{S.net=!S.net;$('bNet').classList.toggle('on',S.net);$('bNet').setAttribute('aria-pressed',S.net);dirty=true});
+$('bPlay').addEventListener('click',()=>{if(play){play=0;$('bPlay').textContent='▶ 부풀리기'}else{play=1;t0=performance.now();latched.clear();$('bPlay').textContent='■ 멈춤'}});
+sync();fit();requestAnimationFrame(loop);
+window.__s={S,set(k,v){S[k]=v;latched.clear();sync();if(k=='body')fit();dirty=true},get info(){return info}};
+</script></body></html>
+
+</body></html>

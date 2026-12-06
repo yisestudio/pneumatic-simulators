@@ -1,0 +1,738 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>가시 피부 시뮬레이터</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 왼쪽 조절 패널, 오른쪽 3D 무대(계기·단면·발판이 떠 있음). 좁은 화면에서는 무대 위, 패널 아래. */
+:root{
+  --bg:#f2f1ee; --panel:#fbfaf8; --fg:#1c1a18; --muted:#6d6862; --line:#dedad4;
+  --accent:#ec6c10; --stage:#e3e0db; --chip:#edeae5; --card:#ffffff; --table:#d6d2cc; --ink:#2a2826;
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121110; --panel:#191817; --fg:#eceae6; --muted:#9a948c; --line:#2e2b28;
+  --accent:#ff8833; --stage:#0d0c0b; --chip:#242220; --card:#201e1c; --table:#1a1917; --ink:#e4e1dc; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121110; --panel:#191817; --fg:#eceae6; --muted:#9a948c; --line:#2e2b28;
+  --accent:#ff8833; --stage:#0d0c0b; --chip:#242220; --card:#201e1c; --table:#1a1917; --ink:#e4e1dc; color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:13px}
+.app{display:grid;grid-template-columns:372px minmax(0,1fr);height:100%}
+.panel{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;
+  padding-block:18px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:16px}
+.panel h1{font-size:17px;font-weight:600;margin:0 0 4px;text-wrap:balance}
+.lede{color:var(--muted);margin:0 0 14px;line-height:1.55}
+.forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 6px 7px;cursor:pointer;
+  display:flex;flex-direction:column;gap:3px;text-align:left;min-width:0}
+.card canvas{width:100%;aspect-ratio:1.5;display:block;border-radius:4px;background:var(--chip)}
+.card b{font-weight:600;font-size:12px}
+.card span{color:var(--muted);font-size:10.5px;line-height:1.3}
+.card:hover,.card:focus-visible{border-color:var(--accent);outline:none}
+.card.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;
+  margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;margin-bottom:9px}
+.row[hidden]{display:none}
+.row output{font-family:var(--mono);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:0}
+.row select{grid-column:1/-1;font:inherit;color:var(--fg);background:var(--chip);border:1px solid var(--line);border-radius:6px;padding:5px 6px}
+.row .hint{grid-column:1/-1;color:var(--muted);font-size:11px;line-height:1.45}
+.row.chk{grid-template-columns:auto 1fr}
+.row.chk input{accent-color:var(--accent);margin:0}
+.row.chk .hint{grid-column:1/-1}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.btns button,.seg button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--chip);color:var(--fg);border-radius:6px;padding:5px 9px;cursor:pointer}
+.btns button:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:flex;gap:6px;align-items:center;margin:0 0 8px;flex-wrap:wrap}
+.seg span{color:var(--muted);font-size:11.5px}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.chipb{font:inherit;font-family:var(--mono);font-size:10.5px;width:30px;height:40px;border:1px solid var(--line);background:var(--card);color:var(--fg);
+  border-radius:5px;cursor:pointer;position:relative;padding:2px 0 0;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+.chipb i{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--accent);opacity:.85}
+.chipb em{font-style:normal;position:relative;z-index:1;color:var(--muted);font-size:9px}
+.chipb b{position:relative;z-index:1;font-weight:500}
+.chipb.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.note{color:var(--muted);font-size:11.5px;line-height:1.55;background:var(--chip);border-radius:6px;padding:9px 10px;margin-top:14px}
+.note b{color:var(--fg);font-weight:600}
+.stage{position:relative;background:var(--stage);min-width:0;overflow:hidden}
+#view{position:absolute;inset:0}
+#view canvas{display:block}
+.float{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.hud{right:max(14px,env(safe-area-inset-right,0px));top:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;width:212px}
+.hud canvas{display:block;margin:0 auto}
+.stats{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:12px}
+.stats b{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums;text-align:right}
+.stats .ok{color:var(--accent)}
+.inset{left:14px;bottom:14px;padding:8px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.inset span{font-size:11px;color:var(--muted)}
+.pedal{left:50%;transform:translateX(-50%);bottom:14px;padding:8px 12px;display:flex;gap:10px;align-items:center;width:min(430px,calc(100% - 360px))}
+.pedal button{font:inherit;font-weight:600;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:6px;padding:8px 14px;cursor:pointer;white-space:nowrap;touch-action:none;user-select:none}
+.pedal button.down{filter:brightness(.82)}
+.pedal input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.pedal label{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.pedal output{font-family:var(--mono);font-size:11.5px;color:var(--muted);width:3.1em;text-align:right}
+.views{left:14px;top:14px;padding:6px;display:flex;gap:6px}
+.views button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--chip);color:var(--fg);border-radius:6px;padding:5px 9px;cursor:pointer}
+@media (max-width:900px){
+  .app{grid-template-columns:1fr;grid-template-rows:68vh auto;height:auto}
+  .stage{height:68vh}
+  .panel{border-right:0;border-top:1px solid var(--line);overflow:visible;padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .pedal{width:calc(100% - 20px);bottom:8px}
+  .inset{display:none}
+  .hud{top:8px;right:8px;width:170px;padding:8px}
+  .views{top:8px;left:8px}
+}
+</style>
+
+<div class="app">
+  <aside class="panel" aria-label="조절 패널">
+    <h1>가시 피부 시뮬레이터</h1>
+    <p class="lede">실리콘 칸, 뒷면 천, 틈에 박힌 가시를 실제 치수와 무게로 계산합니다. 발판을 밟으면 공기가 들어가 벽이 부풀고, 틈이 벌어지며 가시가 서요.</p>
+    <div class="forms" id="forms"></div>
+    <h3>형태 값</h3>
+    <div id="formCtl"></div>
+    <h3>벽 두께 — 두께 판 배치</h3>
+    <div class="chips" id="chips"></div>
+    <div class="seg" id="thickSel"><span>고른 틈의 벽</span></div>
+    <div class="btns" id="thickPre"></div>
+    <h3>설치와 중력</h3>
+    <div id="mountCtl"></div>
+    <h3>공기 장치</h3>
+    <div id="airCtl"></div>
+    <h3>실리콘과 몰드</h3>
+    <div id="matCtl"></div>
+    <p class="note"><b>이 계산을 어디까지 믿어도 되나</b><br>발판 깊이와 압력의 관계, 가시 링크의 각도, 무게와 중력은 치수 그대로 계산해요. 벽이 얼마나 부푸는지와 지붕이 얼마나 늘어나는지는 단순화한 식이라 실제와 1.5~2배 차이 날 수 있어요. 시험 띠를 부풀려 압력과 가시 각도를 재고, 화면의 값이 같아지도록 '실리콘 무름 보정'을 맞추면 그다음부터는 가까워져요.</p>
+  </aside>
+  <main class="stage">
+    <div id="view"></div>
+    <div class="float views" id="views"></div>
+    <div class="float hud" aria-live="off">
+      <canvas id="gauge" width="376" height="200" style="width:188px;height:100px"></canvas>
+      <div class="stats">
+        <span>선 가시 (80° 이상)</span><b id="hStand">0 / 0</b>
+        <span>가시 평균 각도</span><b id="hBeta">0°</b>
+        <span>전체 말림</span><b id="hCurl">0°</b>
+        <span>릴리프 밸브</span><b id="hRel">닫힘</b>
+        <span>벽 늘어남 위험도</span><b id="hRisk">0%</b>
+      </div>
+    </div>
+    <div class="float inset"><span id="secT">틈 단면</span><canvas id="sec"></canvas></div>
+    <div class="float pedal">
+      <button id="press" title="누르고 있는 동안 밟아요 (스페이스 키)">밟기</button>
+      <label for="ped">발판</label>
+      <input type="range" id="ped" min="0" max="1" step="0.005" value="0">
+      <output id="pedOut">0%</output>
+    </div>
+  </main>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+/* ================= 1. 치수 (mm) — 몰드 v4 / 바늘 v8e 그대로 ================= */
+const C={GAP:6,PIN:3,L:16.875,BW:45,FILL:19.7,HW:12.75,ZP:16.95,SB:2,SIDE:3.5,TEND:3.8,
+  ARM:5.25,ARMA:2*Math.PI/3,NEED:32,CHW:14,CHH:4.5,SLOTD:4.95,SLOTL:5.2};
+const AX0=C.PIN+C.GAP/2;                                    // 축 ↔ 틈 가운데 6
+const LINK=Math.hypot(2*AX0+C.ARM*0.5,C.ARM*Math.cos(Math.PI/6)); // 링크 축간 15.32
+const PATM=0.101325, RHO_S=1.07e-6, GRAV=9.81;              // MPa, kg/mm3
+const MATS={eco30:{name:'Ecoflex 00-30',E:0.069},eco50:{name:'Ecoflex 00-50',E:0.083},ds10:{name:'Dragon Skin 10 NV',E:0.186}};
+const TK=[1.2,1.6,2.0,3.0];
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, deg=r=>r*180/Math.PI, rad=d=>d*Math.PI/180;
+const pct=v=>Math.round(v*100)+'%';
+
+/* ================= 2. 상태 ================= */
+const S={form:'straight',N:10,Lc:16.875,BW:45,psi:0,zig:false,taper:1,petals:6,pn:6,ptaper:0.5,
+  mount:'side',gravity:true,mat:'eco30',calib:1,roof:false,brW:18,brH:8,
+  pump:'closed',tank:0,relief:0.3,exh:0.3,pathA:63,weight:60,
+  needles:true,sel:1};
+let thick={},tkFn=null;
+const FORMS=[
+ {id:'straight',name:'일자 시험 띠',sub:'몰드 v4 그대로 10칸',set:{N:10,Lc:16.875,BW:45,psi:0,zig:false,taper:1,mount:'side'}},
+ {id:'coil',name:'사선 코일',sub:'틈을 비스듬히 → 나선',set:{N:14,Lc:16.875,BW:45,psi:12,zig:false,taper:1,mount:'side'},tk:u=>u<0.3?1.2:1.6},
+ {id:'fern',name:'고사리',sub:'끝으로 갈수록 작게',set:{N:18,Lc:16.875,BW:45,psi:0,zig:false,taper:0.6,mount:'side'},tk:u=>u>0.45?1.2:1.6},
+ {id:'shell',name:'소라',sub:'사선 + 작아짐',set:{N:13,Lc:16.875,BW:45,psi:9,zig:false,taper:0.65,mount:'side'},tk:u=>1.2},
+ {id:'zig',name:'지그재그',sub:'틈 방향을 번갈아',set:{N:10,Lc:30,BW:36,psi:15,zig:true,taper:1,mount:'side'}},
+ {id:'flower',name:'꽃봉오리',sub:'꽃잎이 모여 공이 됨',set:{petals:6,pn:5,ptaper:0.6,Lc:16.875,BW:40,mount:'wallb'},tk:u=>u>0.5?1.2:1.6},
+];
+const isFlower=()=>S.form==='flower';
+
+/* ================= 3. 벽 모델: 앞뒤 벽이 부푸는 모양과 세기 ================= */
+const wallCache=new Map();
+function wallModel(bw,brW,brH){
+  brW=Math.min(brW,bw*0.5); const key=bw.toFixed(1)+'|'+brW.toFixed(1)+'|'+brH.toFixed(1); let W=wallCache.get(key); if(W) return W;
+  const ny=24,nz=12,dy=bw/ny,dz=C.HW/nz,nn=(ny+1)*(nz+1),ix=(i,j)=>i*(nz+1)+j;
+  const Sg=new Float64Array(nn),free=new Uint8Array(nn),br=new Uint8Array(nn),Z=new Float32Array(nn);
+  for(let i=0;i<=ny;i++)for(let j=0;j<=nz;j++){const k=ix(i,j);Z[k]=j*dz;free[k]=(i>0&&i<ny&&j>0&&j<nz)?1:0;
+    if(brW>0&&Math.abs(i*dy-bw/2)<=brW/2+1e-9&&j*dz<=brH+1e-9)br[k]=1}
+  const diag=2/(dy*dy)+2/(dz*dz),KAP=0.25;   // 다리는 벽을 완전히 붙잡지 않고 스프링처럼 받침
+  for(let it=0;it<500;it++)for(let i=1;i<ny;i++)for(let j=1;j<nz;j++){const k=ix(i,j);
+    const v=((Sg[ix(i-1,j)]+Sg[ix(i+1,j)])/(dy*dy)+(Sg[ix(i,j-1)]+Sg[ix(i,j+1)])/(dz*dz)+1)/(diag+(br[k]?KAP:0));Sg[k]+=1.6*(v-Sg[k])}
+  let mx=0;for(let k=0;k<nn;k++)mx=Math.max(mx,Sg[k]);for(let k=0;k<nn;k++)Sg[k]/=mx;
+  let I1=0,I2=0,I4=0;const dA=dy*dz;
+  for(let i=0;i<=ny;i++)for(let j=0;j<=nz;j++){const k=ix(i,j);I1+=Sg[k]*dA;if(!free[k])continue;
+    const lap=(Sg[ix(i-1,j)]+Sg[ix(i+1,j)]-2*Sg[k])/(dy*dy)+(Sg[ix(i,j-1)]+Sg[ix(i,j+1)]-2*Sg[k])/(dz*dz);
+    I2+=lap*lap*dA}
+  for(let i=0;i<ny;i++)for(let j=0;j<nz;j++){const a=Sg[ix(i,j)],b=Sg[ix(i+1,j)],c=Sg[ix(i,j+1)],d=Sg[ix(i+1,j+1)],gy=(b+d-a-c)/(2*dy),gz=(c+d-a-b)/(2*dz);I4+=(gy*gy+gz*gz)**2*dA}
+  I2*=1.16;I4*=1.09;   // 격자가 성겨서 생기는 오차 보정 (4배 촘촘한 격자와 맞춤)
+  let ib=1,bm=0;for(let i=1;i<ny;i++){const v=Sg[ix(i,nz>>1)];if(v>bm){bm=v;ib=i}}
+  const col=new Float32Array(nz+1);for(let j=0;j<=nz;j++)col[j]=Sg[ix(ib,j)];
+  W={bw,ny,nz,dy,dz,S:Float32Array.from(Sg),Z,dA,I1,I2,I4,col,brW,brH,
+    sample(y,z){if(y<=0||y>=bw||z<=0||z>=C.HW)return 0;const fi=y/dy,fj=z/dz,i=Math.min(ny-1,fi|0),j=Math.min(nz-1,fj|0),a=fi-i,b=fj-j;
+      return this.S[ix(i,j)]*(1-a)*(1-b)+this.S[ix(i+1,j)]*a*(1-b)+this.S[ix(i,j+1)]*(1-a)*b+this.S[ix(i+1,j+1)]*a*b}};
+  wallCache.set(key,W);return W;
+}
+const Eeff=()=>MATS[S.mat].E/S.calib;
+function wallCoef(W,t){const E=Eeff();return {kb:4*E*t*t*t/9*W.I2,km:0.556*E*t/1.5*W.I4}}   // 굽힘(끼움 보정 4) + 막 늘어남(0.556)
+function wallDelta(w,p){const a=Math.abs(p)*w.I1;if(a<1e-12)return 0;let d=Math.min(a/w.kb,Math.cbrt(a/w.km));
+  for(let i=0;i<5;i++){d-=(w.kb*d+w.km*d*d*d-a)/(w.kb+3*w.km*d*d)}return p<0?-0.5*d:d}
+function wallTorque(W,phi,dsum,p){if(p<=0||dsum<=0)return 0;const th=2*Math.tan(phi/2),Sg=W.S,Z=W.Z;let t=0;
+  for(let i=0,n=Sg.length;i<n;i++){const s=Sg[i];if(s<=0)continue;let o=(dsum*s-C.GAP-Z[i]*th)*2.5;if(o<=0)continue;if(o>1)o=1;t+=o*Z[i]}
+  return t*p*W.dA}
+
+/* ================= 4. 가시 링크 (v8e): 틈 각도 → 가시 각도 ================= */
+function needleKin(phi){const hx=AX0,hz=-C.ZP,vx=2*AX0-hx,vz=-hz,c=Math.cos(phi),s=Math.sin(phi);
+  const qx=hx+c*vx+s*vz,qz=hz-s*vx+c*vz,d=Math.hypot(qx,qz),K=(C.ARM*C.ARM+d*d-LINK*LINK)/(2*C.ARM*d),ang=Math.atan2(qz,qx);
+  const beta=K>=1?C.ARMA-ang:C.ARMA-ang-Math.acos(Math.max(-1,K));return {beta,d,qx,qz}}
+let PHI90=0.42,PHIMAX=0.54,PHISMIN=-0.02;
+(()=>{let f90=false;for(let p=-0.1;p<0.8;p+=0.0005){const k=needleKin(p);if(k.beta<rad(-3))PHISMIN=p;if(!f90&&k.beta>=Math.PI/2){PHI90=p;f90=true}
+  if(k.d>=C.ARM+LINK-1e-4){PHIMAX=p;break}}})();
+const PHICLOSE=-2*Math.atan(C.GAP/(2*C.FILL));
+
+/* ================= 5. 펼친 도면 만들기 ================= */
+function stripLayout(o,T){
+  const N=o.N,lens=[],g=[0],pg=[0];
+  for(let k=0;k<N;k++)lens.push(Math.max(11,o.Lc*(1-(1-o.taper)*(N>1?k/(N-1):0))));
+  const psiOf=k=>rad(o.psi)*(o.zig?(k%2?1:-1):1);
+  let xc=o.rootGap?C.GAP/2:0;
+  for(let k=0;k<N;k++){const xe=xc+lens[k];if(k<N-1){const p=psiOf(k+1);g.push(xe+C.GAP/2/Math.cos(p));pg.push(p);xc=g[k+1]+C.GAP/2/Math.cos(p)}else{g.push(xe);pg.push(0)}}
+  const xEnd=g[N],w0=o.BW,m=-o.BW*(1-o.taper)/xEnd;
+  const pt=(gx,psi,off,sgn)=>{const x0=gx+off/Math.cos(psi),w=(w0+m*x0)/2,s=sgn*w/(Math.cos(psi)-sgn*m*Math.sin(psi)/2);return [x0+s*Math.sin(psi),s*Math.cos(psi)]};
+  const cT=Math.cos(T.ang),sT=Math.sin(T.ang),tr=p=>[T.tx+cT*p[0]-sT*p[1],T.ty+sT*p[0]+cT*p[1]];
+  const out=[];
+  for(let k=0;k<N;k++){const nearGap=k>0||o.rootGap,farGap=k<N-1;
+    const poly=[pt(g[k],pg[k],0,-1),pt(g[k+1],pg[k+1],0,-1),pt(g[k+1],pg[k+1],0,1),pt(g[k],pg[k],0,1)].map(tr);
+    const foot=[pt(g[k],pg[k],nearGap?C.GAP/2:0,-1),pt(g[k+1],pg[k+1],farGap?-C.GAP/2:0,-1),pt(g[k+1],pg[k+1],farGap?-C.GAP/2:0,1),pt(g[k],pg[k],nearGap?C.GAP/2:0,1)].map(tr);
+    const hm=[(poly[0][0]+poly[3][0])/2,(poly[0][1]+poly[3][1])/2];
+    out.push({poly,foot,frame:{ox:nearGap?hm[0]:tr([0,0])[0],oy:nearGap?hm[1]:tr([0,0])[1],a:T.ang-(nearGap?pg[k]:0)},nearGap,farGap,k,ring:k});}
+  return out;
+}
+function makeLayout(){
+  const P=[];
+  if(isFlower()){
+    const M=S.petals,e=S.BW,ap=e/(2*Math.tan(Math.PI/M)),R=e/(2*Math.sin(Math.PI/M)),poly=[],foot=[],f=(ap-C.GAP/2)/ap;
+    for(let i=0;i<M;i++){const a=(i-0.5)*2*Math.PI/M;poly.push([R*Math.cos(a),R*Math.sin(a)]);foot.push([f*R*Math.cos(a),f*R*Math.sin(a)])}
+    P.push({poly,foot,frame:{ox:0,oy:0,a:0},parent:-1,hub:true,faces:[],ring:-1});
+    for(let i=0;i<M;i++){const th=i*2*Math.PI/M,st=stripLayout({N:S.pn,Lc:S.Lc,BW:e,psi:0,zig:false,taper:S.ptaper,rootGap:true},{ang:th,tx:ap*Math.cos(th),ty:ap*Math.sin(th)});
+      st.forEach((q,k)=>{q.parent=k===0?0:P.length-1;q.petal=i;P.push(q)})}
+  }else{
+    const st=stripLayout({N:S.N,Lc:S.Lc,BW:S.BW,psi:S.psi,zig:S.zig,taper:S.taper,rootGap:false},{ang:0,tx:0,ty:0});
+    st.forEach((q,k)=>{q.parent=k-1;P.push(q)});
+  }
+  return P;
+}
+
+/* ================= 6. 모델 만들기 ================= */
+let panels=[],gaps=[],joints=[],jointsRev=[],planes=[],AIR={},ROOT=null,NEED_TOTAL=0;
+const gapKey=P=>isFlower()?P.ring:P.idx;
+function mountMatrix(len){
+  const m=S.mount;
+  if(m==='side')return [1,0,0,0, 0,1,0,S.BW/2, 0,0,1,0];
+  if(m==='hang')return [0,0,1,0, -1,0,0,len+60, 0,-1,0,0];
+  if(m==='shelf')return [1,0,0,0, 0,0,-1,170, 0,1,0,0];
+  if(m==='stem')return [1,0,0,0, 0,0,-1,150, 0,1,0,0];
+  if(m==='wallf')return [1,0,0,0, 0,-1,0,230, 0,0,-1,34];
+  if(m==='wallb')return [1,0,0,0, 0,1,0,230, 0,0,1,Math.min(150,len*0.62)];
+  return [1,0,0,0,0,1,0,0,0,0,1,0];
+}
+function build(){
+  const L=makeLayout();panels=L;gaps=[];joints=[];
+  L.forEach((P,i)=>{P.idx=i;P.kids=[]});
+  L.forEach(P=>{if(P.parent>=0)L[P.parent].kids.push(P.idx)});
+  // 로컬 좌표
+  for(const P of L){const c=Math.cos(P.frame.a),s=Math.sin(P.frame.a),loc=p=>[c*(p[0]-P.frame.ox)+s*(p[1]-P.frame.oy),-s*(p[0]-P.frame.ox)+c*(p[1]-P.frame.oy)];
+    P.loc=loc;P.polyL=P.poly.map(loc);P.footL=P.foot.map(loc);
+    P.W=new Float64Array(12);P.phi=0;P.Phi=0;P.p=0;P.rho=0;P.tanRho=0;P.krho=1e9;
+    if(P.parent>=0){const A=L[P.parent],ca=Math.cos(A.frame.a),sa=Math.sin(A.frame.a),dx=P.frame.ox-A.frame.ox,dy=P.frame.oy-A.frame.oy,da=P.frame.a-A.frame.a;
+      P.rel={c:Math.cos(da),s:Math.sin(da),tx:ca*dx+sa*dy,ty:-sa*dx+ca*dy}}
+  }
+  // 면 정보 + 틈
+  for(const P of L){const m=P.footL.length;P.faces=[];for(let i=0;i<m;i++)P.faces.push({gap:-1,role:0})}
+  for(const P of L){if(P.parent<0)continue;const A=L[P.parent],j=P.idx;
+    let fa; if(A.hub){fa=P.petal}else fa=1;           // 부모의 먼 면
+    A.faces[fa].gap=j;A.faces[fa].role=0;P.faces[3].gap=j;P.faces[3].role=1;
+    const aLo=A.footL[fa],aHi=A.footL[(fa+1)%A.footL.length],cHi=P.footL[3],cLo=P.footL[0];
+    const wH=Math.hypot(P.polyL[3][0]-P.polyL[0][0],P.polyL[3][1]-P.polyL[0][1]);
+    const ex=aHi[0]-aLo[0],ey=aHi[1]-aLo[1],el=Math.hypot(ex,ey);
+    const nN=S.needles?Math.max(0,Math.floor((wH-9)/3)):0,ys=[],yc=(cLo[1]+cHi[1])/2;
+    for(let q=0;q<nN;q++)ys.push(yc+(q-(nN-1)/2)*3+((P.ring%2)?0.75:-0.75));
+    const key=gapKey(P);if(thick[key]===undefined){const u=isFlower()?P.ring/Math.max(1,S.pn-1):(P.idx-1)/Math.max(1,S.N-2);thick[key]=tkFn?tkFn(u):1.6}
+    gaps[j]={j,a:A.idx,c:j,key,wH,aLo,aHi,cLo,cHi,na:[ey/el,-ex/el],ys,yc,nN,dist:isFlower(),dPar:0,dChild:0,dsum:0,pbar:0,rhoP:0,crho:0,tanHalf:0,beta:0,dax:2*AX0,tauI:0};
+    joints.push(j);
+  }
+  jointsRev=joints.slice().reverse();
+  // 서브트리 (앞순서)
+  for(const P of L){P.sub=[];const st=[P.idx];while(st.length){const i=st.pop();P.sub.push(i);for(let k=L[i].kids.length-1;k>=0;k--)st.push(L[i].kids[k])}}
+  // 충돌 표본, 구
+  for(const P of L){const f=P.footL,m=f.length;let cx=0,cy=0;for(const q of f){cx+=q[0];cy+=q[1]}cx/=m;cy/=m;P.cen=[cx,cy];
+    P.samp=[];for(const q of f){P.samp.push(q[0],q[1],0,q[0],q[1],C.FILL)}
+    P.sampW=new Float64Array(P.samp.length);P.comW=new Float64Array(3);
+    P.sph=[];
+    if(P.hub){let r=1e9;for(const q of f)r=Math.min(r,Math.hypot(q[0],q[1]));P.sph.push(0,0,10);P.sphR=r*0.85}
+    else{const len=Math.hypot((f[1][0]+f[2][0]-f[0][0]-f[3][0])/2,(f[1][1]+f[2][1]-f[0][1]-f[3][1])/2),r=clamp(len/2+1.5,6,10.5);P.sphR=r;
+      const mid=t=>{const a=[f[0][0]+(f[3][0]-f[0][0])*t,f[0][1]+(f[3][1]-f[0][1])*t],b=[f[1][0]+(f[2][0]-f[1][0])*t,f[1][1]+(f[2][1]-f[1][1])*t];return [(a[0]+b[0])/2,(a[1]+b[1])/2]};
+      for(const t of [0.2,0.5,0.8]){const q=mid(t);P.sph.push(q[0],q[1],10)}}
+    P.sphW=new Float64Array(P.sph.length);
+  }
+  refreshParams();
+  for(const j of joints){const P=L[j];let r=30;for(const i of P.sub){const Q=L[i];r=Math.max(r,Math.hypot(Q.frame.ox-P.frame.ox,Q.frame.oy-P.frame.oy)+28)}gaps[j].reach=r}
+  // 설치
+  let len=0;for(const P of L)for(const q of P.poly)len=Math.max(len,Math.hypot(q[0],q[1]));
+  ROOT=mountMatrix(len);planes=[];
+  if(S.mount==='side')planes.push({n:[0,1,0],d:0});
+  if(S.mount==='wallb'||S.mount==='wallf')planes.push({n:[0,0,1],d:0});
+  L[0].W.set(ROOT);fkAll();
+  // 공기
+  for(const P of L){P.n=PATM*P.V0;P.p=0;P.V=P.V0;P.cap=P.V0}
+  const Vb0=Math.PI*60*60*120;AIR={Vb0,x:0,xt:0,nS:0,pS:0,reliefOpen:0,vented:0,exhaust:false};AIR.nS=PATM*VS();
+  NEED_TOTAL=0;for(const j of joints)NEED_TOTAL+=gaps[j].nN;
+  if(!gaps[S.sel])S.sel=joints[0];
+  for(let i=0;i<260;i++){mechanics(1e9)}
+}
+function refreshParams(){                       // 벽 두께·재료가 바뀌면 다시 계산 (자세는 그대로)
+  const E=Eeff();
+  for(const j of joints){const G=gaps[j];G.tk=thick[G.key];const bw=Math.max(8,G.wH-2*C.SIDE);G.W=wallModel(bw,S.brW,S.brH);
+    const co=wallCoef(G.W,G.tk);G.wall={I1:G.W.I1,kb:co.kb,km:co.km};
+    const bwc=Math.min(S.brW,bw*0.5),I=(G.wH-bwc)*C.SB**3/3+(bwc>0?bwc*(Math.max(S.brH,C.CHH+1)**3-C.CHH**3)/3+4*C.CHH**3/3:0);G.kb=E*I/C.GAP;G.sbw=bwc}
+  for(const P of panels){const f=P.footL;P.walls=[];let tF=C.TEND,tB=C.TEND;
+    if(P.parent>=0){tF=gaps[P.idx].tk;P.walls.push(gaps[P.idx].wall)}
+    for(const k of P.kids){tB=gaps[k].tk;P.walls.push(gaps[k].wall)}
+    let area=0;for(let i=0;i<f.length;i++){const a=f[i],b=f[(i+1)%f.length];area+=a[0]*b[1]-b[0]*a[1]}area=Math.abs(area)/2;
+    let pa=0;for(let i=0;i<P.polyL.length;i++){const a=P.polyL[i],b=P.polyL[(i+1)%P.polyL.length];pa+=a[0]*b[1]-b[0]*a[1]}pa=Math.abs(pa)/2;
+    let Lp,wm;
+    if(P.hub){const r=Math.sqrt(area/Math.PI);Lp=2*r;wm=2*r;P.V0=Math.PI*(r-3)**2*C.HW;P.krho=1e9;P.kr=1e9}
+    else{Lp=Math.hypot((f[1][0]+f[2][0]-f[0][0]-f[3][0])/2,(f[1][1]+f[2][1]-f[0][1]-f[3][1])/2);wm=area/Lp;
+      const cav=Math.max(3,Lp-tF-tB);P.V0=cav*Math.max(6,wm-2*C.SIDE)*C.HW;
+      const tr=C.FILL-C.HW,web=tr-C.SLOTD,le1=Math.max(0.5,C.SLOTL-tF),le2=Math.max(0.5,C.SLOTL-tB),lm=Math.max(0,cav-le1-le2);
+      P.kr=E/(lm/(wm*tr)+(le1+le2)/(wm*(web+0.5*C.SLOTD)));P.Hr=C.HW+tr/2;P.krho=P.kr*P.Hr*P.Hr;P.bwm=Math.max(6,wm-2*C.SIDE)}
+    let nn=0;for(const k of P.kids)nn+=gaps[k].nN;
+    P.m=RHO_S*(area*C.FILL-P.V0+pa*1.6)+nn*1.0e-4+4e-4;P.com=[P.cen[0],P.cen[1],9.5];
+  }
+}
+
+/* ================= 7. 공기: 발 풀무 → 호스 → 칸 ================= */
+const VS=()=>AIR.Vb0*(1-0.7*AIR.x)+S.tank*1e6+2.5e4;
+function solveP(P){let p=P.p,V=P.V0,dV=0;
+  for(let it=0;it<5;it++){V=P.V0;dV=0;for(const w of P.walls){const d=wallDelta(w,p);V+=w.I1*d;dV+=w.I1*w.I1/(w.kb+3*w.km*d*d)}
+    const r=(p+PATM)*V-P.n;p-=r/(V+(p+PATM)*dV);if(p<-0.04)p=-0.04}
+  P.p=p;P.V=V;P.cap=V+(p+PATM)*dV}
+const flowQ=(A,dp)=>0.62*A*Math.sqrt(2*Math.abs(dp)*1e6/1.2)*1000;      // mm3/s
+function exchange(a,b,A,h){const dp=a.p-b.p;if(Math.abs(dp)<1e-8)return;const up=dp>0?a:b;
+  let dn=(up.p+PATM)*flowQ(A,dp)*h;const eq=Math.abs(dp)/(1/a.cap+1/b.cap);if(dn>0.9*eq)dn=0.9*eq;
+  if(dp>0){a.n-=dn;b.n+=dn}else{a.n+=dn;b.n-=dn}solveP(a);solveP(b)}
+function airStep(dt){
+  const sub=6,h=dt/sub,root=panels[0],HOSE=3.7,pw=S.weight*GRAV/(Math.PI*60*60);AIR.reliefOpen*=0.9;
+  for(let s=0;s<sub;s++){
+    // 발판
+    let x=AIR.x+clamp(AIR.xt-AIR.x,-2.6*h,1.7*h);
+    if(x>AIR.x){const Vlim=AIR.nS/(PATM+pw),xl=(1-(Vlim-S.tank*1e6-2.5e4)/AIR.Vb0)/0.7;if(x>xl)x=Math.max(AIR.x,xl)}
+    AIR.x=clamp(x,0,1);
+    let V=VS();AIR.pS=AIR.nS/V-PATM;
+    if(AIR.pS<0){AIR.nS=PATM*V;AIR.pS=0}                       // 흡기 밸브: 대기압 아래로 안 내려감
+    // 풀무 ↔ 입구 (배기 쪽은 스피드 컨트롤러가 조임)
+    {const dp=AIR.pS-root.p;if(Math.abs(dp)>1e-8){const inflow=dp>0;
+      if(inflow||S.pump==='closed'){const A=inflow?HOSE:HOSE*S.exh;let dn=((inflow?AIR.pS:root.p)+PATM)*flowQ(A,dp)*h;const eq=Math.abs(dp)/(1/V+1/root.cap);if(dn>0.9*eq)dn=0.9*eq;
+        if(inflow){AIR.nS-=dn;root.n+=dn}else{AIR.nS+=dn;root.n-=dn}solveP(root);AIR.pS=AIR.nS/V-PATM}}}
+    if(S.pump==='check'&&AIR.exhaust&&root.p>0){let dn=(root.p+PATM)*flowQ(HOSE*S.exh,root.p)*h;const mx=root.cap*root.p;if(dn>mx)dn=mx;root.n-=dn;solveP(root)}
+    const relief=()=>{if(S.relief>0){const ps=S.relief*0.1;if(root.p>ps){const dn=root.cap*(root.p-ps);root.n-=dn;AIR.vented+=dn;AIR.reliefOpen=1;solveP(root)}}};
+    relief();
+    for(const j of joints)exchange(panels[panels[j].parent],panels[j],S.pathA,h);
+    for(const j of jointsRev)exchange(panels[panels[j].parent],panels[j],S.pathA,h);
+    relief();
+  }
+}
+
+/* ================= 8. 역학: 틈마다 평형 (벽이 미는 힘 + 다리 탄성 + 링크 멈춤 + 무게·접촉) ================= */
+const KSTOP=4000;
+function tauInt(G,phi){
+  let t=wallTorque(G.W,phi,G.dsum,G.pbar)-G.kb*phi;
+  const lo=G.nN>0?PHISMIN:PHICLOSE,hi=G.nN>0?PHIMAX:1.2;
+  if(phi<lo)t+=KSTOP*(lo-phi);else if(phi>hi)t-=KSTOP*(phi-hi);
+  return t}
+function setJoint(j,phi){const G=gaps[j],P=panels[j],ti=tauInt(G,phi);P.phi=phi;G.tauI=ti;P.Phi=phi+G.rhoP-clamp(ti*G.crho,-0.3,0.3);return ti}
+function fkPanel(P){
+  if(P.parent>=0){const A=panels[P.parent].W,r=P.rel,cf=Math.cos(P.Phi),sf=Math.sin(P.Phi),W=P.W;
+    const l0=r.c*cf,l1=-r.s,l2=r.c*sf,l3=r.tx,l4=r.s*cf,l5=r.c,l6=r.s*sf,l7=r.ty,l8=-sf,l10=cf;
+    for(let q=0;q<3;q++){const a=A[4*q],b=A[4*q+1],c=A[4*q+2];W[4*q]=a*l0+b*l4+c*l8;W[4*q+1]=a*l1+b*l5;W[4*q+2]=a*l2+b*l6+c*l10;W[4*q+3]=a*l3+b*l7+A[4*q+3]}}
+  const W=P.W,xf=(src,dst)=>{for(let i=0;i<src.length;i+=3){const x=src[i],y=src[i+1],z=src[i+2];dst[i]=W[0]*x+W[1]*y+W[2]*z+W[3];dst[i+1]=W[4]*x+W[5]*y+W[6]*z+W[7];dst[i+2]=W[8]*x+W[9]*y+W[10]*z+W[11]}};
+  xf(P.samp,P.sampW);xf(P.sph,P.sphW);xf(P.com,P.comW)}
+function fkAll(){for(const i of panels[0].sub)fkPanel(panels[i])}
+let stamp=0;const mark=new Int32Array(4096);
+function tauExt(j,ox,oy,oz,ax,ay,az){
+  let T=0;const sub=panels[j].sub;stamp++;for(const i of sub)mark[i]=stamp;
+  const g=S.gravity?GRAV:0;
+  const add=(rx,ry,rz,fx,fy,fz)=>{rx-=ox;ry-=oy;rz-=oz;T+=ax*(ry*fz-rz*fy)+ay*(rz*fx-rx*fz)+az*(rx*fy-ry*fx)};
+  for(const i of sub){const P=panels[i];
+    if(g)add(P.comW[0],P.comW[1],P.comW[2],0,-P.m*g,0);
+    for(const pl of planes){const sw=P.sampW;for(let k=0;k<sw.length;k+=3){const dpt=pl.d-(pl.n[0]*sw[k]+pl.n[1]*sw[k+1]+pl.n[2]*sw[k+2]);if(dpt>0){const f=0.8*dpt;add(sw[k],sw[k+1],sw[k+2],f*pl.n[0],f*pl.n[1],f*pl.n[2])}}}
+    if(P.near)for(const q of P.near){if(mark[q]===stamp)continue;const Q=panels[q],a=P.sphW,b=Q.sphW,R=P.sphR+Q.sphR;
+      for(let u=0;u<a.length;u+=3)for(let v=0;v<b.length;v+=3){const dx=a[u]-b[v],dy=a[u+1]-b[v+1],dz=a[u+2]-b[v+2],d2=dx*dx+dy*dy+dz*dz;
+        if(d2<R*R&&d2>1e-9){const d=Math.sqrt(d2),f=2.2*(R-d)/d;add(a[u],a[u+1],a[u+2],f*dx,f*dy,f*dz)}}}
+  }
+  return T}
+function findNear(){
+  for(const P of panels)P.near=null;const n=panels.length;
+  for(let i=0;i<n;i++){const P=panels[i];for(let q=i+1;q<n;q++){const Q=panels[q];if(Q.parent===i||P.parent===q)continue;
+    const dx=P.comW[0]-Q.comW[0],dy=P.comW[1]-Q.comW[1],dz=P.comW[2]-Q.comW[2],R=P.sphR+Q.sphR+34;
+    if(dx*dx+dy*dy+dz*dz<R*R){(P.near||(P.near=[])).push(q);(Q.near||(Q.near=[])).push(i)}}}
+}
+function mechanics(maxd){
+  // 압력 → 벽 부풂, 지붕 늘어남
+  for(const P of panels){if(P.hub||S.roof){P.rho=0;P.tanRho=0;P.krhoE=1e12;continue}
+    P.rho=clamp(0.8*Math.max(0,P.p)*C.HW*P.bwm/(2*P.kr*P.Hr),0,0.6);P.tanRho=Math.tan(P.rho/2);P.krhoE=P.krho}
+  for(const j of joints){const G=gaps[j],A=panels[G.a],Cn=panels[j];G.dPar=wallDelta(G.wall,A.p);G.dChild=wallDelta(G.wall,Cn.p);
+    G.dsum=Math.max(0,G.dPar)+Math.max(0,G.dChild);G.pbar=Math.max(0,Math.min(A.p,Cn.p));G.rhoP=(A.rho+Cn.rho)/2;G.crho=0.5*(1/A.krhoE+1/Cn.krhoE);
+    Cn.phi0=Cn.phi}
+  findNear();
+  for(let sw=0;sw<3;sw++){const ord=sw%2?joints:jointsRev;
+    for(const j of ord){const P=panels[j],A=panels[P.parent].W,r=P.rel;
+      const ox=A[0]*r.tx+A[1]*r.ty+A[3],oy=A[4]*r.tx+A[5]*r.ty+A[7],oz=A[8]*r.tx+A[9]*r.ty+A[11];
+      const ax=-A[0]*r.s+A[1]*r.c,ay=-A[4]*r.s+A[5]*r.c,az=-A[8]*r.s+A[9]*r.c;
+      const ev=phi=>{const ti=setJoint(j,phi);for(const i of P.sub)fkPanel(panels[i]);return ti+tauExt(j,ox,oy,oz,ax,ay,az)};
+      const p0=P.phi,f0=ev(p0);if(Math.abs(f0)<0.03){continue}
+      const e=f0>0?0.006:-0.006,f1=ev(p0+e),sl=(f1-f0)/e;let d=sl<-1e-3?-f0/sl:(f0>0?0.03:-0.03);
+      d=clamp(d*0.85,-0.035,0.035);const md=Math.min(maxd,3.2/gaps[j].reach+0.002);let pn=clamp(p0+d,P.phi0-md,P.phi0+md);pn=clamp(pn,-0.5,1.3);
+      setJoint(j,pn);for(const i of P.sub)fkPanel(panels[i]);
+    }}
+  for(const j of joints){const G=gaps[j],k=needleKin(panels[j].phi);G.beta=G.nN>0?Math.max(k.beta,rad(-3)):0;G.dax=k.d;G.tanHalf=Math.tan(panels[j].phi/2)}
+}
+
+/* ================= 9. 3D 장면 ================= */
+const view=document.getElementById('view');
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;view.append(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,1,8000),ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8d857c,1.0));
+const sun=new THREE.DirectionalLight(0xffffff,2.3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.8;scene.add(sun);scene.add(sun.target);
+const fill=new THREE.DirectionalLight(0xffe6d0,0.55);scene.add(fill);
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const matSil=new THREE.MeshPhysicalMaterial({color:0xefece6,roughness:0.46,clearcoat:0.35,clearcoatRoughness:0.55});
+const matGap=new THREE.MeshPhysicalMaterial({color:0xe6e2dc,roughness:0.5,clearcoat:0.2,side:THREE.DoubleSide});
+const matFab=new THREE.MeshStandardMaterial({color:0x3b3835,roughness:0.95,side:THREE.DoubleSide});
+const matBlk=new THREE.MeshStandardMaterial({color:0x1d1c1a,roughness:0.5});
+const matOr=new THREE.MeshStandardMaterial({color:0xec6c10,roughness:0.45,emissive:0x331400});
+const matLnk=new THREE.MeshStandardMaterial({color:0x4a4744,roughness:0.6});
+const matAx=new THREE.MeshStandardMaterial({color:0x8d8983,roughness:0.5});
+const matEnv=new THREE.MeshStandardMaterial({color:0xd6d2cc,roughness:0.96});
+const matHose=new THREE.MeshStandardMaterial({color:0x2a2927,roughness:0.6});
+function wedge(y0,y1){const g=new THREE.BoxGeometry(1,1,1);g.translate(0.5,0,0);const p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i)>0?y1:y0;p.setY(i,y*(x>0.5?0.18:1))}g.computeVertexNormals();return g}
+const gNeedT=wedge(0,0.5),gNeedB=wedge(-0.5,0),gBox=new THREE.BoxGeometry(1,1,1);gBox.translate(0.5,0,0);
+const gCyl=new THREE.CylinderGeometry(0.875,0.875,1,10);
+let dyn=null,env=new THREE.Group();scene.add(env);
+function themeScene(){scene.background=new THREE.Color(cssv('--stage')||'#e3e0db');matEnv.color.set(cssv('--table')||'#d6d2cc')}
+function buildScene(){
+  if(dyn){scene.remove(dyn);dyn.traverse(o=>{if(o.geometry&&o.geometry!==gNeedT&&o.geometry!==gNeedB&&o.geometry!==gBox&&o.geometry!==gCyl)o.geometry.dispose()})}
+  dyn=new THREE.Group();scene.add(dyn);
+  /* --- 칸 메쉬 --- */
+  const ZS=[0,1.6,3.2,4.8,6.4,8,9.6,11.2,12.75,16.2,19.7],NU=18,vb=[],n1=[],l1=[],sW=[],g1=[],r1=[],n2=[],l2=[],g2=[],vp=[],idx=[];
+  const push=(pi,x,y,z,a,b)=>{vb.push(x,y,z);vp.push(pi);
+    if(a){n1.push(a.nx,a.ny);l1.push(a.lean);sW.push(a.s||0);g1.push(a.g);r1.push(a.role)}else{n1.push(0,0);l1.push(0);sW.push(0);g1.push(-1);r1.push(0)}
+    if(b){n2.push(b.nx,b.ny);l2.push(b.lean);g2.push(b.g)}else{n2.push(0,0);l2.push(0);g2.push(-1)}return vb.length/3-1};
+  for(const P of panels){const f=P.footL,m=f.length,fn=[];
+    for(let i=0;i<m;i++){const a=f[i],b=f[(i+1)%m],ex=b[0]-a[0],ey=b[1]-a[1],el=Math.hypot(ex,ey);fn.push([ey/el,-ex/el,el])}
+    const cornerEntries=c=>{const out=[],e0=(c-1+m)%m,e1=c;for(const e of [e0,e1]){const F=P.faces[e];if(F.gap>=0&&!P.hub)out.push({nx:fn[e][0],ny:fn[e][1],lean:C.FILL,g:F.gap,role:F.role})}return out};
+    for(let e=0;e<m;e++){const a=f[e],b=f[(e+1)%m],F=P.faces[e],nx=fn[e][0],ny=fn[e][1],el=fn[e][2];
+      if(F.gap>=0){const G=gaps[F.gap],base=vb.length/3;
+        for(let u=0;u<=NU;u++)for(let v=0;v<ZS.length;v++){const t=u/NU,z=ZS[v],x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;
+          const tt=(t*el-C.SIDE)/(el-2*C.SIDE),s=(tt>0&&tt<1)?G.W.sample(tt*G.W.bw,z):0;
+          push(P.idx,x,y,z,{nx,ny,lean:P.hub?0:z,s,g:F.gap,role:F.role})}
+        const row=ZS.length;for(let u=0;u<NU;u++)for(let v=0;v<row-1;v++){const i0=base+u*row+v,i1=base+(u+1)*row+v;idx.push(i0,i1,i1+1,i0,i1+1,i0+1)}
+      }else{const ca=cornerEntries(e),cb=cornerEntries((e+1)%m);
+        const i0=push(P.idx,a[0],a[1],0),i1=push(P.idx,b[0],b[1],0),i2=push(P.idx,b[0],b[1],C.FILL,cb[0],cb[1]),i3=push(P.idx,a[0],a[1],C.FILL,ca[0],ca[1]);idx.push(i0,i1,i2,i0,i2,i3)}
+    }
+    const c0=push(P.idx,P.cen[0],P.cen[1],C.FILL),tv=[];for(let c=0;c<m;c++){const ce=cornerEntries(c);tv.push(push(P.idx,f[c][0],f[c][1],C.FILL,ce[0],ce[1]))}
+    for(let c=0;c<m;c++)idx.push(c0,tv[c],tv[(c+1)%m]);
+  }
+  const nv=vb.length/3,geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(nv*3),3));
+  geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(nv*3),3));geo.setIndex(idx);
+  const cham=new THREE.Mesh(geo,matSil);cham.castShadow=cham.receiveShadow=true;cham.frustumCulled=false;dyn.add(cham);
+  dyn.userData.cham={geo,vb:Float32Array.from(vb),n1:Float32Array.from(n1),l1:Float32Array.from(l1),sW:Float32Array.from(sW),g1:Int16Array.from(g1),r1:Int8Array.from(r1),
+    n2:Float32Array.from(n2),l2:Float32Array.from(l2),g2:Int16Array.from(g2),vp:Int16Array.from(vp),nv};
+  /* --- 천 --- */
+  {const pos=[],id=[];let total=0;for(const P of panels)total+=P.polyL.length;
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(total*3),3));
+    let b=0;for(const P of panels){const m=P.polyL.length;for(let i=1;i<m-1;i++)id.push(b,b+i,b+i+1);b+=m}
+    g.setIndex(id);const me=new THREE.Mesh(g,matFab);me.receiveShadow=true;me.castShadow=true;me.frustumCulled=false;dyn.add(me);dyn.userData.fab={geo:g}}
+  /* --- 틈 조각 (바닥 띠, 다리) --- */
+  {const ng=joints.length,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(ng*24*3),3));
+    const id=[];for(let q=0;q<ng*6;q++){const b=q*4;id.push(b,b+1,b+2,b,b+2,b+3)}g.setIndex(id);
+    const me=new THREE.Mesh(g,matGap);me.receiveShadow=true;me.frustumCulled=false;dyn.add(me);dyn.userData.gap={geo:g}}
+  /* --- 가시 · 링크 · 축 --- */
+  const nN=Math.max(1,NEED_TOTAL),inst=(g,m,n,sh)=>{const o=new THREE.InstancedMesh(g,m,n);o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);o.frustumCulled=false;o.castShadow=sh;dyn.add(o);return o};
+  dyn.userData.nd={top:inst(gNeedT,matBlk,nN,true),bot:inst(gNeedB,matOr,nN,false),arm:inst(gBox,matBlk,nN,false),lnk:inst(gBox,matLnk,nN,false),ax:inst(gCyl,matAx,Math.max(1,joints.length*2),false)};
+  for(const k of ['top','bot','arm','lnk'])dyn.userData.nd[k].count=NEED_TOTAL;dyn.userData.nd.ax.count=NEED_TOTAL?joints.length*2:0;
+  buildEnv();
+}
+function buildEnv(){
+  scene.remove(env);env=new THREE.Group();scene.add(env);let R=0;for(const P of panels)R=Math.max(R,Math.hypot(P.comW[0],P.comW[2]),Math.abs(P.comW[1]));R=Math.max(R,160);
+  const plane=(w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),matEnv);m.receiveShadow=true;env.add(m);return m};
+  const m=S.mount;
+  if(m==='side'){const p=plane(R*10,R*10);p.rotation.x=-Math.PI/2;p.position.y=-0.6}
+  else if(m==='hang'){const p=plane(R*8,R*8);p.position.set(0,R*0.6,-90);const bar=new THREE.Mesh(new THREE.BoxGeometry(70,6,60),matHose);bar.position.set(8,ROOT[7]+3,0);bar.castShadow=true;env.add(bar)}
+  else if(m==='shelf'){const p=plane(R*8,R*8);p.rotation.y=Math.PI/2;p.position.set(-2,ROOT[7]-R*0.4,0);const br=new THREE.Mesh(new THREE.BoxGeometry(18,6,S.BW+8),matHose);br.position.set(7,ROOT[7]+3.4,0);br.castShadow=true;env.add(br);
+    const fl=plane(R*8,R*8);fl.rotation.x=-Math.PI/2;fl.position.y=ROOT[7]-R*1.6}
+  else if(m==='stem'){const fl=plane(R*10,R*10);fl.rotation.x=-Math.PI/2;const h=ROOT[7]-C.FILL;const st=new THREE.Mesh(new THREE.CylinderGeometry(7,10,h,20),matHose);st.position.set(0,h/2,0);st.castShadow=true;env.add(st)}
+  else if(m==='wallf'){const p=plane(R*10,R*10);p.position.set(0,ROOT[7],0);const st=new THREE.Mesh(new THREE.CylinderGeometry(9,9,ROOT[11]-C.FILL,20),matHose);st.rotation.x=Math.PI/2;st.position.set(0,ROOT[7],(ROOT[11]-C.FILL)/2);env.add(st)}
+  else if(m==='wallb'){const p=plane(R*10,R*10);p.position.set(0,ROOT[7],-0.6);const st=new THREE.Mesh(new THREE.CylinderGeometry(8,8,ROOT[11],20),matHose);st.rotation.x=Math.PI/2;st.position.set(0,ROOT[7],ROOT[11]/2);st.castShadow=true;env.add(st)}
+  // 호스
+  if(!isFlower()){const W=panels[0].W,L=p=>new THREE.Vector3(W[0]*p[0]+W[1]*p[1]+W[2]*p[2]+W[3],W[4]*p[0]+W[5]*p[1]+W[6]*p[2]+W[7],W[8]*p[0]+W[9]*p[1]+W[10]*p[2]+W[11]);
+    const a=L([0,0,4]),b=L([-22,0,4]),c=L([-60,0,4]);c.y-=m==='side'?0:30;const d=c.clone();d.x-=70;d.y=m==='side'?3:c.y-90;d.z+=m==='side'?60:20;
+    const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a,b,c,d]),40,3,10),matHose);tube.castShadow=true;env.add(tube)}
+}
+let autoCam=true,camC=new THREE.Vector3(),camD=200;const _bb=new THREE.Box3(),_v=new THREE.Vector3();
+function camGoal(){_bb.makeEmpty();for(const P of panels){const s=P.sampW;for(let k=0;k<s.length;k+=3)_bb.expandByPoint(_v.set(s[k],s[k+1],s[k+2]))}
+  const c=_bb.getCenter(new THREE.Vector3()),sz=_bb.getSize(new THREE.Vector3());return {c,D:Math.max(sz.x,sz.y,sz.z,130)*1.3+C.NEED}}
+function placeLights(c,D){const wl=S.mount==='wallb'||S.mount==='wallf';sun.position.copy(c).add((wl?_v.set(-0.5,0.75,1.5):_v.set(-0.55,1.25,0.8)).multiplyScalar(D*1.5));sun.target.position.copy(c);
+  const sc=sun.shadow.camera;sc.left=-D*1.3;sc.right=D*1.3;sc.top=D*1.3;sc.bottom=-D*1.3;sc.near=1;sc.far=D*6;sc.updateProjectionMatrix();fill.position.copy(c).add(_v.set(1,0.3,-0.6).multiplyScalar(D))}
+function followCamera(dt){if(!autoCam)return;const g=camGoal(),k=1-Math.exp(-dt*1.6),dir=_v.copy(cam.position).sub(ctl.target).normalize().clone();
+  camC.lerp(g.c,k);camD+=(g.D-camD)*k;ctl.target.copy(camC);cam.position.copy(camC).addScaledVector(dir,camD*2.05);placeLights(camC,Math.max(camD,g.D))}
+function frameCamera(kind){autoCam=true;
+  const g=camGoal(),c=g.c,D=g.D;camC.copy(c);camD=D;
+  const m=S.mount;let dir;
+  if(kind==='top')dir=new THREE.Vector3(0.001,1,0.02);else if(kind==='side')dir=m==='side'?new THREE.Vector3(0,0.12,1):new THREE.Vector3(0,0.05,1);
+  else dir=m==='side'?new THREE.Vector3(0.25,0.95,0.85):m==='hang'?new THREE.Vector3(0.75,0.12,1):m==='shelf'?new THREE.Vector3(0.35,0.02,1):m==='stem'?new THREE.Vector3(0.7,0.28,1):m==='wallb'?new THREE.Vector3(0.9,0.25,1):new THREE.Vector3(0.75,0.15,1);
+  dir.normalize();
+  cam.near=2;cam.far=20000;cam.updateProjectionMatrix();cam.position.copy(c).addScaledVector(dir,D*2.05);ctl.target.copy(c);ctl.update();
+  placeLights(c,D);
+}
+renderer.domElement.addEventListener('pointerdown',()=>{autoCam=false});renderer.domElement.addEventListener('wheel',()=>{autoCam=false},{passive:true});
+const _m=new THREE.Matrix4();
+function setInst(o,i,px,py,pz,X,Y,Z,sx,sy,sz){const e=_m.elements;e[0]=X[0]*sx;e[1]=X[1]*sx;e[2]=X[2]*sx;e[3]=0;e[4]=Y[0]*sy;e[5]=Y[1]*sy;e[6]=Y[2]*sy;e[7]=0;e[8]=Z[0]*sz;e[9]=Z[1]*sz;e[10]=Z[2]*sz;e[11]=0;e[12]=px;e[13]=py;e[14]=pz;e[15]=1;o.setMatrixAt(i,_m)}
+function updateScene(){
+  const U=dyn.userData;
+  /* 칸 */
+  {const c=U.cham,pos=c.geo.attributes.position.array,vb=c.vb;
+    for(let i=0;i<c.nv;i++){const P=panels[c.vp[i]],W=P.W,tl=P.tanRho;let x=vb[3*i],y=vb[3*i+1];const z=vb[3*i+2];
+      let g=c.g1[i];if(g>=0){let d=c.l1[i]*tl;const s=c.sW[i];if(s>0){const G=gaps[g];let b=(c.r1[i]?G.dChild:G.dPar)*s;const lim=C.GAP/2+z*G.tanHalf-0.04;if(b>lim)b=lim;d+=b}x+=c.n1[2*i]*d;y+=c.n1[2*i+1]*d}
+      g=c.g2[i];if(g>=0){const d=c.l2[i]*tl;x+=c.n2[2*i]*d;y+=c.n2[2*i+1]*d}
+      pos[3*i]=W[0]*x+W[1]*y+W[2]*z+W[3];pos[3*i+1]=W[4]*x+W[5]*y+W[6]*z+W[7];pos[3*i+2]=W[8]*x+W[9]*y+W[10]*z+W[11]}
+    c.geo.attributes.position.needsUpdate=true;c.geo.computeVertexNormals()}
+  /* 천 */
+  {const pos=U.fab.geo.attributes.position.array;let b=0;for(const P of panels){const W=P.W;for(const q of P.polyL){const x=q[0],y=q[1],z=-0.35;pos[b++]=W[0]*x+W[1]*y+W[2]*z+W[3];pos[b++]=W[4]*x+W[5]*y+W[6]*z+W[7];pos[b++]=W[8]*x+W[9]*y+W[10]*z+W[11]}}
+    U.fab.geo.attributes.position.needsUpdate=true}
+  /* 틈 조각 */
+  {const pos=U.gap.geo.attributes.position.array;let b=0;
+    const put=(W,x,y,z)=>{pos[b++]=W[0]*x+W[1]*y+W[2]*z+W[3];pos[b++]=W[4]*x+W[5]*y+W[6]*z+W[7];pos[b++]=W[8]*x+W[9]*y+W[10]*z+W[11]};
+    for(const j of joints){const G=gaps[j],A=panels[G.a],Cn=panels[j],WA=A.W,WC=Cn.W,ta=A.tanRho,tc=Cn.tanRho,hw=G.wH/2,s0=clamp(0.5-G.sbw/(2*G.wH),0,0.5),s1=1-s0,bh=Math.max(S.brH,C.SB);
+      const Ap=(s,z)=>put(WA,G.aLo[0]+(G.aHi[0]-G.aLo[0])*s+G.na[0]*z*ta,G.aLo[1]+(G.aHi[1]-G.aLo[1])*s+G.na[1]*z*ta,z);
+      const Cp=(s,z)=>put(WC,G.cLo[0]-z*tc,G.cLo[1]+(G.cHi[1]-G.cLo[1])*s,z);
+      Ap(0,C.SB);Ap(1,C.SB);Cp(1,C.SB);Cp(0,C.SB);
+      Ap(s0,bh);Ap(s1,bh);Cp(s1,bh);Cp(s0,bh);
+      Ap(s0,C.SB);Ap(s0,bh);Cp(s0,bh);Cp(s0,C.SB);
+      Ap(s1,C.SB);Ap(s1,bh);Cp(s1,bh);Cp(s1,C.SB);
+      Ap(0,0);Ap(0,C.SB);Cp(0,C.SB);Cp(0,0);
+      Ap(1,0);Ap(1,C.SB);Cp(1,C.SB);Cp(1,0);}
+    U.gap.geo.attributes.position.needsUpdate=true;U.gap.geo.computeVertexNormals()}
+  /* 가시 */
+  if(NEED_TOTAL){const nd=U.nd;let ni=0,ai=0;const X=[0,0,0],Y=[0,0,0],Z=[0,0,0],ex=[0,0,0],ez=[0,0,0],ey=[0,0,0],qx=[0,0,0],qz=[0,0,0];
+    for(const j of joints){const G=gaps[j];if(!G.nN)continue;const A=panels[G.a],Cn=panels[j],WA=A.W,WC=Cn.W,r=Cn.rel;
+      // 틈 좌표계: 부모 쪽(Ga), 자식 쪽(Gb)
+      const hx=[WA[0]*r.c+WA[1]*r.s,WA[4]*r.c+WA[5]*r.s,WA[8]*r.c+WA[9]*r.s],hy=[-WA[0]*r.s+WA[1]*r.c,-WA[4]*r.s+WA[5]*r.c,-WA[8]*r.s+WA[9]*r.c],hz=[WA[2],WA[6],WA[10]];
+      const o=[WA[0]*r.tx+WA[1]*r.ty+WA[3],WA[4]*r.tx+WA[5]*r.ty+WA[7],WA[8]*r.tx+WA[9]*r.ty+WA[11]];
+      const ca=Math.cos(A.rho/2),sa=Math.sin(A.rho/2),cc=Math.cos(Cn.rho/2),sc=Math.sin(Cn.rho/2);
+      const ax_=[0,0,0],az_=[0,0,0],bx_=[0,0,0],bz_=[0,0,0];
+      for(let k=0;k<3;k++){ax_[k]=ca*hx[k]-sa*hz[k];az_[k]=sa*hx[k]+ca*hz[k];const cx=WC[4*k],cz=WC[4*k+2];bx_[k]=cc*cx+sc*cz;bz_[k]=-sc*cx+cc*cz}
+      // 자기 칸(own)과 이웃 칸(nb)
+      let ownA,nbQ;
+      if(!G.dist){for(let k=0;k<3;k++){ex[k]=ax_[k];ez[k]=az_[k];ey[k]=hy[k];qx[k]=bx_[k];qz[k]=bz_[k]}
+        ownA=[o[0]-AX0*ex[0]+C.ZP*ez[0],o[1]-AX0*ex[1]+C.ZP*ez[1],o[2]-AX0*ex[2]+C.ZP*ez[2]];nbQ=[o[0]+AX0*qx[0]+C.ZP*qz[0],o[1]+AX0*qx[1]+C.ZP*qz[1],o[2]+AX0*qx[2]+C.ZP*qz[2]]}
+      else{for(let k=0;k<3;k++){ex[k]=-bx_[k];ez[k]=bz_[k];ey[k]=-hy[k];qx[k]=-ax_[k];qz[k]=az_[k]}
+        ownA=[o[0]-AX0*ex[0]+C.ZP*ez[0],o[1]-AX0*ex[1]+C.ZP*ez[1],o[2]-AX0*ex[2]+C.ZP*ez[2]];nbQ=[o[0]+AX0*qx[0]+C.ZP*qz[0],o[1]+AX0*qx[1]+C.ZP*qz[1],o[2]+AX0*qx[2]+C.ZP*qz[2]]}
+      const be=G.beta,gm=C.ARMA-be,cg=Math.cos(gm),sg=Math.sin(gm),cb=Math.cos(be),sb=Math.sin(be);
+      const E=[ownA[0]+C.ARM*(cg*ex[0]+sg*ez[0]),ownA[1]+C.ARM*(cg*ex[1]+sg*ez[1]),ownA[2]+C.ARM*(cg*ex[2]+sg*ez[2])];
+      const cross=(a,b,o2)=>{o2[0]=a[1]*b[2]-a[2]*b[1];o2[1]=a[2]*b[0]-a[0]*b[2];o2[2]=a[0]*b[1]-a[1]*b[0]};
+      const ysgn=G.dist?-1:1;
+      for(const yv of G.ys){const off=ysgn*yv;
+        const px=ey[0]*off,py=ey[1]*off,pz=ey[2]*off;
+        // 몸
+        for(let k=0;k<3;k++){X[k]=-cb*ex[k]+sb*ez[k];Z[k]=ey[k]}cross(Z,X,Y);
+        setInst(nd.top,ni,E[0]+px,E[1]+py,E[2]+pz,X,Y,Z,C.NEED,1.7,1.0);setInst(nd.bot,ni,E[0]+px,E[1]+py,E[2]+pz,X,Y,Z,C.NEED,1.7,1.04);
+        // 팔
+        for(let k=0;k<3;k++)X[k]=cg*ex[k]+sg*ez[k];cross(Z,X,Y);setInst(nd.arm,ni,ownA[0]+px,ownA[1]+py,ownA[2]+pz,X,Y,Z,C.ARM,1.5,1.0);
+        // 링크
+        let lx=nbQ[0]-E[0],ly=nbQ[1]-E[1],lz=nbQ[2]-E[2];const ll=Math.hypot(lx,ly,lz)||1;X[0]=lx/ll;X[1]=ly/ll;X[2]=lz/ll;cross(Z,X,Y);
+        setInst(nd.lnk,ni,E[0]+px-ey[0]*1.1,E[1]+py-ey[1]*1.1,E[2]+pz-ey[2]*1.1,X,Y,Z,ll,1.1,0.9);ni++}
+      const len=Math.max(6,G.wH-6),oc=G.dist?-G.yc:G.yc;for(let k=0;k<3;k++){Y[k]=ey[k]}
+      for(const pt of [ownA,nbQ]){X[0]=ex[0];X[1]=ex[1];X[2]=ex[2];cross(X,Y,Z);setInst(nd.ax,ai++,pt[0]+ey[0]*oc,pt[1]+ey[1]*oc,pt[2]+ey[2]*oc,X,Y,Z,1,len,1)}
+    }
+    for(const k of ['top','bot','arm','lnk','ax'])nd[k].instanceMatrix.needsUpdate=true}
+}
+
+/* ================= 10. 계기 · 단면 ================= */
+const gauge=document.getElementById('gauge'),sec=document.getElementById('sec');
+function drawGauge(){const c=gauge.getContext('2d'),w=gauge.width,h=gauge.height,cx=w/2,cy=h-34,R=132,fg=cssv('--fg'),mu=cssv('--muted'),ac=cssv('--accent'),ln=cssv('--line');
+  c.clearRect(0,0,w,h);const PM=0.4,ang=v=>Math.PI+clamp(v/PM,0,1.04)*Math.PI;
+  c.lineWidth=14;c.strokeStyle=ln;c.beginPath();c.arc(cx,cy,R,Math.PI,2*Math.PI);c.stroke();
+  const p=panels[0].p*10;c.strokeStyle=fg;c.beginPath();c.arc(cx,cy,R,Math.PI,ang(Math.max(0,p)));c.stroke();
+  c.font='500 19px "JetBrains Mono",monospace';c.textAlign='center';c.fillStyle=mu;
+  for(let v=0;v<=0.4001;v+=0.1){const a=ang(v);c.strokeStyle=mu;c.lineWidth=2;c.beginPath();c.moveTo(cx+(R-16)*Math.cos(a),cy+(R-16)*Math.sin(a));c.lineTo(cx+(R-26)*Math.cos(a),cy+(R-26)*Math.sin(a));c.stroke();
+    c.fillText(v.toFixed(1),cx+(R-44)*Math.cos(a),cy+(R-44)*Math.sin(a)+7)}
+  if(S.relief>0){const a=ang(S.relief);c.strokeStyle=ac;c.lineWidth=5;c.beginPath();c.moveTo(cx+(R-12)*Math.cos(a),cy+(R-12)*Math.sin(a));c.lineTo(cx+(R+12)*Math.cos(a),cy+(R+12)*Math.sin(a));c.stroke()}
+  c.fillStyle=fg;c.font='600 34px "JetBrains Mono",monospace';c.fillText(Math.max(0,p).toFixed(2),cx,cy-22);c.font='400 18px "IBM Plex Sans KR",sans-serif';c.fillStyle=mu;c.fillText('bar',cx,cy+4);
+}
+function drawSection(){
+  const G=gaps[S.sel];if(!G)return;const dpr=Math.min(2,devicePixelRatio),w=292,h=206;if(sec.width!==w*dpr){sec.width=w*dpr;sec.height=h*dpr;sec.style.width=w+'px';sec.style.height=h+'px'}
+  const c=sec.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);const fg=cssv('--ink'),mu=cssv('--muted'),ac=cssv('--accent'),sil=cssv('--line'),bgc=cssv('--panel');
+  const sc=5.6,cx=132,cy=178,phi=panels[G.j].phi,cs=Math.cos(phi),sn=Math.sin(phi),th=Math.tan(phi/2);
+  const L=p=>[cx+p[0]*sc,cy-p[1]*sc],Rr=p=>L([p[0]*cs+p[1]*sn,-p[0]*sn+p[1]*cs]);
+  const col=G.W.col,nz=G.W.nz,dz=G.W.dz,Lc=14;
+  const side=(T,dl,sg)=>{ // sg=-1 왼쪽(자기 칸), +1 오른쪽(이웃)
+    const out=[],inn=[];for(let j=0;j<=nz;j++){const z=j*dz,b=Math.min(dl*col[j],3+z*th-0.03);out.push([sg*(3-b),z]);inn.push([sg*(3-b+G.tk),z])}
+    c.beginPath();let p=T([sg*(3+Lc),0]);c.moveTo(p[0],p[1]);for(const q of out){p=T(q);c.lineTo(p[0],p[1])}p=T([sg*3,C.FILL]);c.lineTo(p[0],p[1]);p=T([sg*(3+Lc),C.FILL]);c.lineTo(p[0],p[1]);c.closePath();c.fillStyle=sil;c.fill();c.strokeStyle=fg;c.lineWidth=1;c.stroke();
+    c.beginPath();p=T([sg*(3+Lc-0.01),0.9]);c.moveTo(p[0],p[1]);for(const q of inn){if(q[1]<0.9)continue;p=T(q);c.lineTo(p[0],p[1])}p=T([sg*(3+Lc-0.01),C.HW]);c.lineTo(p[0],p[1]);c.closePath();c.fillStyle=bgc;c.fill();c.stroke()};
+  side(L,G.dist?G.dChild:G.dPar,-1);side(Rr,G.dist?G.dPar:G.dChild,1);
+  // 맞닿은 곳
+  c.strokeStyle=ac;c.lineWidth=3;c.beginPath();let on=false;for(let j=0;j<=nz;j++){const z=j*dz,o=G.dsum*col[j]-C.GAP-2*z*th,p=L([z*Math.sin(phi/2),z*Math.cos(phi/2)]);if(o>0){if(!on){c.moveTo(p[0],p[1]);on=true}else c.lineTo(p[0],p[1])}else on=false}c.stroke();
+  // 다리(공기길) 점선, 천
+  if(G.sbw>0){c.setLineDash([3,3]);c.strokeStyle=mu;c.lineWidth=1;c.beginPath();let p=L([-3,S.brH]);c.moveTo(p[0],p[1]);p=Rr([3,S.brH]);c.lineTo(p[0],p[1]);c.stroke();c.setLineDash([])}
+  c.strokeStyle=fg;c.lineWidth=3;c.beginPath();let p=L([-3-Lc,0]);c.moveTo(p[0],p[1]);p=L([0,0]);c.lineTo(p[0],p[1]);p=Rr([3+Lc,0]);c.lineTo(p[0],p[1]);c.stroke();
+  // 가시 링크
+  if(G.nN>0){const k=needleKin(phi),be=Math.max(k.beta,rad(-3)),A=[-AX0,C.ZP],gm=C.ARMA-be,E=[A[0]+C.ARM*Math.cos(gm),A[1]+C.ARM*Math.sin(gm)],T=[E[0]-C.NEED*Math.cos(be),E[1]+C.NEED*Math.sin(be)],Q=[A[0]+k.qx,A[1]+k.qz];
+    c.lineCap='round';c.strokeStyle=ac;c.lineWidth=3.2;c.beginPath();p=L(A);c.moveTo(p[0],p[1]);p=L(E);c.lineTo(p[0],p[1]);p=L(T);c.lineTo(p[0],p[1]);c.stroke();
+    c.strokeStyle=fg;c.lineWidth=2.4;c.beginPath();p=L(E);c.moveTo(p[0],p[1]);p=L(Q);c.lineTo(p[0],p[1]);c.stroke();c.fillStyle=fg;for(const q of [A,Q]){p=L(q);c.beginPath();c.arc(p[0],p[1],3.2,0,7);c.fill()}c.lineCap='butt'}
+  c.fillStyle=mu;c.font='11px "IBM Plex Sans KR",sans-serif';c.textAlign='left';
+  const pb=Math.max(0,Math.min(panels[G.a].p,panels[G.j].p))*10;
+  c.fillText(`틈 ${deg(phi).toFixed(1)}°   가시 ${deg(G.beta).toFixed(0)}°`,8,14);c.fillText(`벽 부풂 ${Math.max(G.dPar,G.dChild).toFixed(1)} mm   축 사이 ${G.dax.toFixed(1)} mm`,8,29);
+  document.getElementById('secT').textContent=`고른 틈 단면 · 벽 ${G.tk.toFixed(1)} mm · ${pb.toFixed(2)} bar · 주황 굵은 선 = 벽끼리 맞닿은 곳`;
+}
+const hS=document.getElementById('hStand'),hB=document.getElementById('hBeta'),hC=document.getElementById('hCurl'),hR=document.getElementById('hRel'),hK=document.getElementById('hRisk');
+let chipEls=[];
+function updateHud(){
+  let st=0,sb=0,curl=0,risk=0;const chain=isFlower()?panels.filter(P=>P.petal===0):panels;
+  for(const j of joints){const G=gaps[j];if(G.nN){if(G.beta>=rad(80))st+=G.nN;sb+=G.beta*G.nN}risk=Math.max(risk,Math.min(Math.max(G.dPar,G.dChild),C.GAP/2+C.HW/2*G.tanHalf)/(0.9*C.HW/2))}
+  for(const P of chain)if(P.parent>=0)curl+=P.Phi;
+  for(const P of panels){if(P.hub)continue;const we={I1:1,kb:4*Eeff()*C.TEND**3/9*8/(C.HW/2)**3/(4/3*C.HW/2),km:0.556*Eeff()*C.TEND/1.5*32/(5*(C.HW/2)**3)/(4/3*C.HW/2)};
+    if(P.kids.length===0||P.parent<0)risk=Math.max(risk,wallDelta(we,P.p)/(0.9*C.HW/2))}
+  hS.textContent=`${st} / ${NEED_TOTAL}`;hS.className=st?'ok':'';hB.textContent=NEED_TOTAL?deg(sb/NEED_TOTAL).toFixed(0)+'°':'–';
+  hC.textContent=deg(curl).toFixed(0)+'°'+(isFlower()?' (꽃잎 하나)':'');hR.textContent=AIR.reliefOpen>0.3?'열림 — 공기 빠짐':'닫힘';hR.className=AIR.reliefOpen>0.3?'ok':'';
+  hK.textContent=pct(Math.min(risk,9.99));hK.className=risk>0.85?'ok':'';
+  for(const ce of chipEls){let b=0,n=0;for(const j of ce.joints){b+=gaps[j].beta;n++}ce.bar.style.height=clamp(b/n/(Math.PI/2),0,1)*100+'%'}
+}
+
+/* ================= 11. 조절 패널 ================= */
+function makeRow(box,c,onChange){
+  const row=document.createElement('div');row.className='row'+(c.type==='chk'?' chk':'');const id='c_'+c.id;let inp;
+  if(c.type==='sel'){row.innerHTML=`<label for="${id}">${c.label}</label>`;inp=document.createElement('select');inp.id=id;
+    for(const [v,t] of c.opts()){const o=document.createElement('option');o.value=v;o.textContent=t;inp.append(o)}inp.value=S[c.id];row.append(inp);inp.oninput=()=>{S[c.id]=inp.value;onChange(c)}}
+  else if(c.type==='chk'){inp=document.createElement('input');inp.type='checkbox';inp.id=id;inp.checked=S[c.id];row.append(inp);const l=document.createElement('label');l.htmlFor=id;l.textContent=c.label;row.append(l);inp.oninput=()=>{S[c.id]=inp.checked;onChange(c)}}
+  else{row.innerHTML=`<label for="${id}">${c.label}</label><output></output>`;const out=row.querySelector('output');inp=document.createElement('input');inp.type='range';inp.id=id;inp.min=c.min;inp.max=c.max;inp.step=c.step;inp.value=S[c.id];row.append(inp);
+    const show=()=>{const v=S[c.id];out.textContent=c.fmt?c.fmt(v):(c.step<1?(+v).toFixed(c.step<0.1?2:1):v)+(c.unit||'')};show();c.show2=show;
+    inp.oninput=()=>{S[c.id]=parseFloat(inp.value);show();onChange(c)}}
+  if(c.hint){const h=document.createElement('span');h.className='hint';h.textContent=c.hint;row.append(h)}
+  c.row=row;c.inp=inp;box.append(row);return row}
+const strip=()=>!isFlower();
+const CT={
+ formCtl:[
+  {id:'N',label:'칸 수',min:4,max:36,step:1,unit:' 칸',re:1,vis:strip},
+  {id:'psi',label:'틈 기울기 (사선 각)',min:-30,max:30,step:1,unit:'°',re:1,vis:strip,hint:'0이면 한 평면에서 말려요. +로 기울이면 탁자에서 떠오르며 나선으로 감기고, −면 탁자에 막혀요'},
+  {id:'zig',type:'chk',label:'틈 방향을 번갈아 (지그재그)',re:1,vis:strip},
+  {id:'taper',label:'끝 칸 크기',min:0.4,max:1,step:0.05,fmt:pct,re:1,vis:strip,hint:'작은 칸은 벽이 뻣뻣해져서 덜 벌어져요. 끝 쪽 벽을 얇게 해야 같이 말려요'},
+  {id:'petals',label:'꽃잎 수',min:3,max:10,step:1,unit:' 장',re:1,vis:isFlower},
+  {id:'pn',label:'꽃잎 하나의 칸 수',min:3,max:9,step:1,unit:' 칸',re:1,vis:isFlower},
+  {id:'ptaper',label:'꽃잎 끝 폭',min:0.3,max:1,step:0.05,fmt:pct,re:1,vis:isFlower},
+  {id:'Lc',label:'칸 길이',min:12,max:40,step:0.5,unit:' mm',re:1,hint:'몰드 v4는 16.9'},
+  {id:'BW',label:'폭',min:24,max:60,step:1,unit:' mm',re:1,hint:'몰드 v4는 45 · 가시는 3 mm마다 하나'},
+ ],
+ mountCtl:[
+  {id:'mount',type:'sel',label:'놓는 방법',re:1,opts:()=>isFlower()?[['wallb','벽에서 띄워 달기 (가시가 앞, 뒤로 오므라듦)'],['wallf','벽에 붙임 (칸이 벽 쪽, 앞으로 오므라듦)'],['stem','받침대 위 (칸이 아래, 위로 오므라듦)']]:[['side','탁자에 옆으로 세워 놓기 (무게가 방해 안 함)'],['hang','위에서 매달기'],['shelf','벽에서 수평으로 내밀기 (칸이 아래)']]},
+  {id:'gravity',type:'chk',label:'중력 켜기',hint:'끄면 무게가 없을 때의 움직임을 볼 수 있어요'},
+ ],
+ airCtl:[
+  {id:'pump',type:'sel',label:'발 풀무 연결',opts:()=>[['closed','닫힌 연결 — 밟은 만큼 부풀고, 떼면 빠짐'],['check','체크밸브 — 밟을 때마다 쌓임, 배기는 따로']]},
+  {id:'tank',label:'완충 공기통',min:0,max:5,step:0.25,unit:' L',re:2,hint:'클수록 같은 깊이를 밟아도 압력이 천천히 올라요'},
+  {id:'relief',label:'릴리프 밸브',min:0,max:0.5,step:0.01,fmt:v=>v>0?v.toFixed(2)+' bar':'없음',hint:'이 압력을 넘으면 공기를 내보내요 (5 psi ≈ 0.34 bar)'},
+  {id:'exh',label:'배기 속도 (스피드 컨트롤러)',min:0.03,max:1,step:0.01,fmt:pct,hint:'낮추면 발을 뗐을 때 가시가 천천히 누워요'},
+  {id:'pathA',label:'칸 사이 공기길 단면',min:0.3,max:63,step:0.1,fmt:v=>v.toFixed(1)+' mm²',hint:'몰드 v4는 14 × 4.5 = 63. 아주 좁히면 입구부터 차례로 부풀어요'},
+  {id:'weight',label:'밟는 사람 체중',min:30,max:100,step:5,unit:' kg',hint:'풀무(지름 12 cm)로 낼 수 있는 최대 압력을 정해요'},
+ ],
+ matCtl:[
+  {id:'mat',type:'sel',label:'실리콘',re:3,opts:()=>Object.entries(MATS).map(([k,v])=>[k,v.name])},
+  {id:'calib',label:'실리콘 무름 보정',min:0.5,max:2.5,step:0.05,fmt:v=>'× '+v.toFixed(2),re:3,hint:'시험 띠 결과와 맞을 때까지 조절. 클수록 무르게(더 쉽게 부풀게) 계산'},
+  {id:'brW',label:'공기길 다리 폭',min:0,max:24,step:1,unit:' mm',re:3,hint:'몰드 v4는 18. 다리는 벽 가운데를 붙잡아서, 넓을수록 틈이 덜 벌어져요'},
+  {id:'brH',label:'공기길 다리 높이',min:5,max:11,step:0.5,unit:' mm',re:3,hint:'몰드 v4는 8'},
+  {id:'roof',type:'chk',label:'지붕에 천을 넣어 안 늘어나게',hint:'지붕이 늘어나면 띠는 더 말리지만 가시는 더 서지 않아요. 켜면 말림이 줄어요'},
+  {id:'needles',type:'chk',label:'가시 달기',re:1,hint:'끄면 링크가 없어서 틈이 더 벌어질 수 있어요'},
+ ]};
+let needBuild=true;
+function onCtl(c){document.querySelectorAll('.card').forEach(b=>b.classList.remove('on'));if(c.re===1){needBuild=true}else if(c.re===2){AIR.nS=PATM*VS()}else if(c.re===3){refreshParams()}
+  if(c.id==='mount'||c.id==='gravity'){needBuild=true}vis()}
+function vis(){for(const k in CT)for(const c of CT[k])if(c.vis&&c.row)c.row.hidden=!c.vis()}
+function buildControls(){for(const k in CT){const box=document.getElementById(k);box.innerHTML='';for(const c of CT[k])makeRow(box,c,onCtl)}
+  const b=document.createElement('div');b.className='btns';b.innerHTML='<button id="exh">배기 밸브 열기 (누르고 있기)</button>';document.getElementById('airCtl').append(b);
+  const e=b.firstChild;const dn=()=>{AIR.exhaust=true},up=()=>{AIR.exhaust=false};e.addEventListener('pointerdown',dn);e.addEventListener('pointerup',up);e.addEventListener('pointerleave',up);vis()}
+function syncControls(){for(const k in CT)for(const c of CT[k]){if(c.type==='sel'){c.inp.innerHTML='';for(const [v,t] of c.opts()){const o=document.createElement('option');o.value=v;o.textContent=t;c.inp.append(o)}c.inp.value=S[c.id]}else if(c.type==='chk')c.inp.checked=S[c.id];else{c.inp.value=S[c.id];c.show2()}}vis()}
+/* 형태 카드 */
+const formsBox=document.getElementById('forms'),thumbs={};
+function drawThumb(F){const cv=thumbs[F.id],w=cv.width=132,h=cv.height=88,c=cv.getContext('2d');c.clearRect(0,0,w,h);
+  const keep=Object.assign({},S);Object.assign(S,F.set,{form:F.id});const L=makeLayout();Object.assign(S,keep);
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const P of L)for(const q of P.poly){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
+  const sc=Math.min((w-14)/(x1-x0),(h-14)/(y1-y0)),ox=(w-(x1-x0)*sc)/2-x0*sc,oy=(h+(y1-y0)*sc)/2+y0*sc;c.fillStyle=cssv('--fg');
+  for(const P of L){c.beginPath();P.foot.forEach((q,i)=>{const X=ox+q[0]*sc,Y=oy-q[1]*sc;i?c.lineTo(X,Y):c.moveTo(X,Y)});c.closePath();c.fill()}
+  c.strokeStyle=cssv('--accent');c.lineWidth=1.2;for(const P of L){if(P.parent<0||P.hub)continue;const a=P.poly[0],b=P.poly[3];c.beginPath();c.moveTo(ox+a[0]*sc,oy-a[1]*sc);c.lineTo(ox+b[0]*sc,oy-b[1]*sc);c.stroke()}}
+for(const F of FORMS){const b=document.createElement('button');b.className='card';b.id='form_'+F.id;const cv=document.createElement('canvas');thumbs[F.id]=cv;b.append(cv);
+  b.insertAdjacentHTML('beforeend',`<b>${F.name}</b><span>${F.sub}</span>`);b.onclick=()=>selectForm(F.id);formsBox.append(b)}
+function selectForm(id){const F=FORMS.find(f=>f.id===id);S.form=id;Object.assign(S,F.set);thick={};tkFn=F.tk||null;S.sel=1;syncControls();needBuild=true;
+  document.querySelectorAll('.card').forEach(b=>b.classList.toggle('on',b.id==='form_'+id))}
+/* 벽 두께 칩 */
+const chipsBox=document.getElementById('chips'),thickSel=document.getElementById('thickSel'),thickPre=document.getElementById('thickPre');
+function buildChips(){chipsBox.innerHTML='';chipEls=[];const keys=[...new Set(joints.map(j=>gaps[j].key))];
+  for(const k of keys){const js=joints.filter(j=>gaps[j].key===k),b=document.createElement('button');b.className='chipb';b.title='눌러서 고르기';
+    b.innerHTML=`<em>${isFlower()?k+1:k}</em><b>${thick[k].toFixed(1)}</b><i></i>`;b.onclick=()=>{S.sel=js[0];markChips()};chipsBox.append(b);chipEls.push({key:k,joints:js,el:b,bar:b.querySelector('i'),txt:b.querySelector('b')})}
+  markChips()}
+function markChips(){const k=gaps[S.sel]?gaps[S.sel].key:-1;for(const ce of chipEls){ce.el.classList.toggle('sel',ce.key===k);ce.txt.textContent=thick[ce.key].toFixed(1)}
+  thickSel.querySelectorAll('button').forEach(b=>b.classList.toggle('on',gaps[S.sel]&&Math.abs(thick[k]-parseFloat(b.dataset.t))<1e-6))}
+for(const t of TK){const b=document.createElement('button');b.dataset.t=t;b.textContent=t.toFixed(1)+' mm';b.onclick=()=>{const G=gaps[S.sel];if(!G)return;thick[G.key]=t;refreshParams();markChips()};thickSel.append(b)}
+const PRE=[['모두 1.6',()=>1.6],['모두 2.0',()=>2.0],['입구부터 얇게 → 두껍게',(i,n)=>TK[1+Math.min(2,Math.floor(i/n*3))]],['입구부터 두껍게 → 얇게',(i,n)=>TK[3-Math.min(2,Math.floor(i/n*3))]],['번갈아 1.6 / 2.0',i=>i%2?2.0:1.6]];
+for(const [name,fn] of PRE){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{const keys=[...new Set(joints.map(j=>gaps[j].key))];keys.forEach((k,i)=>{thick[k]=fn(i,keys.length)});refreshParams();markChips()};thickPre.append(b)}
+/* 보기 버튼 */
+for(const [k,t] of [['','기본 보기'],['top','위에서'],['side','옆에서']]){const b=document.createElement('button');b.textContent=t;b.onclick=()=>frameCamera(k);document.getElementById('views').append(b)}
+
+/* ================= 12. 발판 · 반복 ================= */
+const ped=document.getElementById('ped'),pedOut=document.getElementById('pedOut'),press=document.getElementById('press');
+let held=false,demo=!matchMedia('(prefers-reduced-motion: reduce)').matches,demoT=0,dragging=false;
+const stopDemo=()=>{demo=false};
+press.addEventListener('pointerdown',e=>{held=true;stopDemo();press.classList.add('down');press.setPointerCapture(e.pointerId)});
+const rel=()=>{held=false;press.classList.remove('down')};press.addEventListener('pointerup',rel);press.addEventListener('pointercancel',rel);
+addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();held=true;stopDemo();press.classList.add('down')}});
+addEventListener('keyup',e=>{if(e.code==='Space')rel()});
+ped.addEventListener('pointerdown',()=>{dragging=true;stopDemo()});addEventListener('pointerup',()=>{dragging=false});
+ped.addEventListener('input',()=>{stopDemo();AIR.xt=parseFloat(ped.value)});
+function resize(){const r=view.getBoundingClientRect();renderer.setSize(r.width,r.height,false);renderer.domElement.style.width=r.width+'px';renderer.domElement.style.height=r.height+'px';cam.aspect=r.width/Math.max(1,r.height);cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(view);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{themeScene();FORMS.forEach(drawThumb)});
+new MutationObserver(()=>{themeScene();FORMS.forEach(drawThumb)}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+let last=performance.now(),fc=0;
+function frame(now){
+  const dt=Math.min(0.04,(now-last)/1000);last=now;
+  if(needBuild){needBuild=false;const keepCam=false;build();buildScene();buildChips();frameCamera('');updateScene()}
+  // 발판 목표
+  if(demo){demoT+=dt;const T=9,u=(demoT%T)/T,want=(u<0.38?u/0.38:u<0.55?1:u<0.9?1-(u-0.55)/0.35:0),goal=(S.relief>0?S.relief*0.93:0.25)*0.1*want;
+    AIR.xt=clamp(AIR.xt+(goal-panels[0].p)*dt*40,0,1)}
+  else if(held)AIR.xt=1;else if(!dragging&&parseFloat(ped.value)!==AIR.xt&&!held){AIR.xt=parseFloat(ped.value)}
+  if(!held&&!demo&&!dragging&&press.dataset.was==='1'){AIR.xt=0;ped.value=0}press.dataset.was=held?'1':'0';
+  airStep(dt);mechanics(dt*4.2);updateScene();followCamera(dt);
+  if(!dragging)ped.value=demo||held?AIR.x:ped.value;pedOut.textContent=pct(AIR.x);
+  if(fc++%2===0){drawGauge();drawSection();updateHud()}
+  ctl.update();renderer.render(scene,cam);requestAnimationFrame(frame)}
+themeScene();buildControls();FORMS.forEach(drawThumb);resize();selectForm('straight');
+window.__sim=()=>({S,panels,gaps,joints,AIR,needleKin,PHI90,PHIMAX,PHISMIN,wallModel,wallCoef,wallDelta,wallTorque,mechanics,airStep,stopDemo:()=>{demo=false},setPed:v=>{demo=false;AIR.xt=v;ped.value=v}});
+requestAnimationFrame(frame);
+</script>
+
+</body></html>
